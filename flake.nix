@@ -51,16 +51,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    ponytail = {
-      url = "github:DietrichGebert/ponytail";
-      flake = false;
-    };
-
-    caveman = {
-      url = "github:JuliusBrussee/caveman";
-      flake = false;
-    };
-
     agent-browser = {
       url = "github:vercel-labs/agent-browser";
       flake = false;

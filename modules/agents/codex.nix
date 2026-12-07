@@ -48,7 +48,6 @@ in
 
   aspects.homeManager.workstation =
     {
-      agentBundles,
       aiCatalog,
       config,
       lib,
@@ -62,15 +61,11 @@ in
       configDir = ".codex";
       codexHome = "${config.home.homeDirectory}/${configDir}";
       managedConfig = config.home.file."${configDir}/config.toml".source;
-      pluginCaches = map (
-        plugin: "${codexHome}/plugins/cache/home-manager/${plugin.name}/${plugin.version}"
-      ) agentBundles.codex;
     in
     {
       programs.codex = {
         enable = true;
         package = llmAgents.codex;
-        plugins = map (plugin: plugin.plugin) agentBundles.codex;
 
         settings = {
           model_provider = "openai";
@@ -92,8 +87,6 @@ in
           history.persistence = "none";
           analytics.enabled = false;
           feedback.enabled = false;
-
-          features.hooks = true;
         };
       };
 
@@ -110,27 +103,12 @@ in
         }
       );
 
-      # Codex 0.146 不把 HM cache symlink 视为已安装，激活后落成可清理实体目录。
-      home.activation.materializeCodexPlugins = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        for pluginCache in ${lib.concatMapStringsSep " " lib.escapeShellArg pluginCaches}; do
-          if [ -L "$pluginCache" ]; then
-            pluginSource="$(${pkgs.coreutils}/bin/readlink -f "$pluginCache")"
-            $DRY_RUN_CMD ${pkgs.coreutils}/bin/rm "$pluginCache"
-            $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp -R "$pluginSource" "$pluginCache"
-            $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod -R u+w "$pluginCache"
-          fi
-        done
-      '';
-
-      # Codex 把 hook 信任钉在声明与整个插件目录的 hash 上，插件或 Codex 一更新就失效且静默失败。
-      # 这里 Codex 本来就是 never 审批 + 完全访问，激活时照 TUI 审批的做法信任它在用户级列出的全部 hook。
-      home.activation.trustCodexHooks =
-        lib.hm.dag.entryAfter [ "materializeCodexPlugins" "mutableCodexConfig" ]
+      # 以前经 HM 装过 ponytail、caveman：缓存被复制成实体目录，HM 移除时不删，config.toml 的 enabled 也还在，
+      # Codex 会照样加载；删掉缓存即停用（2026-12-07 实测）。各工作站都 switch 过后删掉这段。
+      home.activation.removeOldCodexPlugins =
+        lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
           ''
-            $DRY_RUN_CMD env CODEX_HOME=${lib.escapeShellArg codexHome} \
-              ${lib.getExe pkgs.python3} ${./_codex-hook-trust.py} \
-              ${lib.getExe config.programs.codex.package} \
-              || echo "warning: Codex hooks remain untrusted" >&2
+            run ${pkgs.coreutils}/bin/rm -rf ${lib.escapeShellArg "${codexHome}/plugins/cache/home-manager"}
           '';
     };
 }

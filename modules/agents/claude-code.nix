@@ -1,7 +1,6 @@
 {
   aspects.homeManager.workstation =
     {
-      agentBundles,
       aiCatalog,
       lib,
       llmAgents,
@@ -16,12 +15,6 @@
       programs.claude-code = {
         enable = true;
         package = llmAgents.claude-code;
-        plugins = lib.listToAttrs (
-          map (
-            { plugin, ... }:
-            lib.nameValuePair (lib.importJSON "${plugin}/.claude-plugin/plugin.json").name plugin
-          ) agentBundles.claude
-        );
 
         settings = {
           model = "opus";
@@ -76,7 +69,5 @@
           };
         };
       };
-
-      home.file = lib.mergeAttrsList (map (bundle: bundle.files or { }) agentBundles.claude);
     };
 }

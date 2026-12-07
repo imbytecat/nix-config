@@ -114,22 +114,6 @@
         "type": "github"
       }
     },
-    "caveman": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796446340,
-        "narHash": "sha256-LffB4H4910KgWNVwhe27evrUYz33GqGYpUazxfBDttQ=",
-        "owner": "JuliusBrussee",
-        "repo": "caveman",
-        "rev": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "JuliusBrussee",
-        "repo": "caveman",
-        "type": "github"
-      }
-    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -551,22 +535,6 @@
         "type": "github"
       }
     },
-    "ponytail": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795314718,
-        "narHash": "sha256-5m6JW3U6EMYUg4YVLh7nRRTWGY3shrFQ0wK0bediVFc=",
-        "owner": "DietrichGebert",
-        "repo": "ponytail",
-        "rev": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
-        "type": "github"
-      },
-      "original": {
-        "owner": "DietrichGebert",
-        "repo": "ponytail",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "agent-browser": "agent-browser",
@@ -574,7 +542,6 @@
         "catppuccin": "catppuccin",
         "catppuccin-konsole": "catppuccin-konsole",
         "catppuccin-starship": "catppuccin-starship",
-        "caveman": "caveman",
         "disko": "disko",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
@@ -592,7 +559,6 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "paseo": "paseo",
         "plasma-manager": "plasma-manager",
-        "ponytail": "ponytail",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix_2",
         "wowtype": "wowtype"

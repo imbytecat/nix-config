@@ -1,7 +1,6 @@
 {
   aspects.homeManager.workstation =
     {
-      agentBundles,
       aiCatalog,
       gatewayProviders,
       lib,
@@ -12,9 +11,6 @@
 
     let
       yamlFormat = pkgs.formats.yaml { };
-
-      bundleExtensions = lib.concatMap (bundle: bundle.extensions or [ ]) agentBundles.omp;
-      bundleFiles = lib.mergeAttrsList (map (bundle: bundle.files or { }) agentBundles.omp);
 
       # apiKey 仅记录密钥环境变量名。
       # OMP 的原生 ID 是 moonshot，Pi 和 models.dev 用 moonshotai。
@@ -50,7 +46,6 @@
           smol = role "deepseek" "max";
           slow = role "fable" "xhigh";
         };
-        extensions = bundleExtensions;
       };
 
     in
@@ -60,7 +55,6 @@
       home.file = {
         ".omp/agent/models.yml".source = yamlFormat.generate "omp-models.yml" ompModels;
         ".omp/agent/config.yml".source = yamlFormat.generate "omp-config.yml" ompConfig;
-      }
-      // bundleFiles;
+      };
     };
 }

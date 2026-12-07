@@ -18,12 +18,10 @@
       # 各 agent 映射文件共用的数据与包只在这里构造一次。
       _module.args = {
         inherit aiCatalog llmAgents;
-        agentBundles = import ./_bundles { inherit inputs lib pkgs; };
         gatewayProviders = import ./_gateway-providers.nix { inherit aiCatalog lib; };
       };
 
       home.packages = [
-        pkgs.nodejs # Codex 和 Claude 插件的 hooks 用 node 执行。
         llmAgents.skills
         llmAgents.agent-browser
       ];
