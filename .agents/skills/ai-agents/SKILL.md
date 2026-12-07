@@ -11,6 +11,8 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 不装常驻改写 agent 行为的插件。ponytail、caveman 已于 2026-12-07 移除：各客户端生效不一（Paseo 起的 Claude 会话里两者都没常驻），Codex 还要额外维护 hook 信任与缓存落盘。卡住时换思路用 Paseo 的 committee 或 advisor。
 
+记忆功能全关，默认已关的也显式写明：Claude Code 的 `autoMemoryEnabled`/`autoDreamEnabled`，Codex 的 `features.memories`，OMP 的 `memory.backend`/`autolearn.enabled`。Pi 和 Paseo 没有记忆功能。新增或升级 agent 时同样检查。
+
 `agents/default.nix` 经 `_module.args` 向 HM `workstation` 注入：
 
 | 参数 | 内容 |

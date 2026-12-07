@@ -89,13 +89,14 @@
 
 - `homelab-server`: PVE QEMU VM with systemd-boot, DHCP, VirtIO initrd support, QEMU guest agent, root-only access and Docker.
 - `ovh-ks-5`: OVH bare metal with the grub-raid layout (RAID1 root), DHCP, SSH on 22222, root-only access, Docker and Tailscale. Backups live in `hosts/ovh-ks-5/backup.nix`, whose comments carry the design: restic over SFTP, logical PostgreSQL dumps, a failed dump still snapshots but fails the unit, and the repository is never initialized automatically. This repo is public, so the repository URL, hostnames, users and ports never enter git. Operations are in README.
-- `awesome-devbox`: a second OVH KS-5 with a RAID0 root and no backup. Only SSH 22 and Tailscale's UDP port are public; Paseo runs as `imbytecat` on `127.0.0.1:6767` and supports SSH and relay connections.
+- `awesome-devbox`: a second OVH KS-5 with a RAID0 root and no backup. Only SSH 22 and Tailscale's UDP port are public; Paseo runs as `imbytecat` on `127.0.0.1:6767` and supports SSH and relay connections. The user drives agents mainly through Paseo, so an agent editing this repo on devbox usually runs inside that daemon: a switch that changes `paseo.service` restarts it and kills the session doing the switch.
 - `mihomo-gateway`: single-armed transparent proxy and the only hardened host.
 
 ## Conventions
 
 - Commit messages and in-file comments are zh-CN Conventional Commits (`feat(scope): 描述`). README and `.agents/skills/` are zh-CN; this file is English on purpose because it is agent-facing.
 - Comments are rare: only WHY, gotchas and cross-file coupling an agent would likely miss.
+- Durable agent knowledge (user preferences, host gotchas, decisions) goes into this file or `.agents/skills/`: git syncs them to every device and every agent reads them. Agent memory features stay off because they keep per-device state that other devices and agents never see.
 - Telemetry: disable it only for vendors that turn it against the user; the call rests on vendor stance, not a proven mechanism (`docs/research/agent-telemetry-2026-11-23.md`). Anthropic is treated as hostile, so every Claude Code opt-out stays on even though API traffic goes to the gateway, and single-purpose switches are set next to `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`. Ordinary usage analytics are fine: existing one-line opt-outs may stay, but never add policy files, activation scripts or wrappers for them. Turning off update checks on Nix-managed binaries is a separate, functional reason.
 - The threat model is asymmetric on purpose: only the gateway is hardened. Daily hosts optimize for convenience; passwordless sudo, no lock-screen password, `LSQuarantine = false`, broad mise trust and Homebrew auto-upgrade are accepted trade-offs. Do not "harden" them.
 - If docs conflict with executable config (`flake.nix`, `justfile`, module imports), trust the executable source and update the docs.

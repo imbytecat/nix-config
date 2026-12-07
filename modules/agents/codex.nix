@@ -87,6 +87,8 @@ in
           history.persistence = "none";
           analytics.enabled = false;
           feedback.enabled = false;
+          # 记忆按设备存放、不同步；默认虽关，功能已 stable，显式关掉防止翻默认。
+          features.memories = false;
         };
       };
 

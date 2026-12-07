@@ -41,6 +41,9 @@
         symbolPreset = "nerd";
         providers.webSearchOrder = [ "exa" ];
         compaction.thresholdPercent = 75;
+        # 记忆按设备存放、不同步；两项默认都关，显式写明防止翻默认。
+        memory.backend = "off";
+        autolearn.enabled = false;
         modelRoles = {
           default = role "opus" "max";
           smol = role "deepseek" "max";

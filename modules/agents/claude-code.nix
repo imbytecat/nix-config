@@ -46,6 +46,9 @@
           skipWebFetchPreflight = true;
           attribution = false;
           cleanupPeriodDays = 90;
+          # 记忆功能都关：记忆按设备存放、不同步，其他 agent 也读不到，长期约定写进 AGENTS.md 或 skill。
+          autoMemoryEnabled = false;
+          autoDreamEnabled = false;
 
           env = {
             ANTHROPIC_BASE_URL = aiCatalog.gateway.endpoint;
