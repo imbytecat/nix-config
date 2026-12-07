@@ -7,6 +7,16 @@ const { AGENT_PROVIDER_DEFINITIONS } = require("@getpaseo/protocol/provider-mani
 const { ProviderSnapshotManager } = await import(
   root + "/packages/server/dist/server/server/agent/provider-snapshot-manager.js"
 );
+const { bypassApprovesAsk } = await import(
+  root + "/packages/server/dist/server/server/agent/providers/claude/bypass-approval.js"
+);
+
+assert.equal(bypassApprovesAsk("Bash", { decisionReasonType: "subcommandResults" }), true);
+assert.equal(
+  bypassApprovesAsk("Bash", { decisionReasonType: "subcommandResults", matchedAskRule: true }),
+  false,
+);
+
 const defaults = { codex: "full-access", claude: "bypassPermissions", omp: "full", pi: null };
 const providers = AGENT_PROVIDER_DEFINITIONS.filter(({ id }) => Object.hasOwn(defaults, id));
 const manager = new ProviderSnapshotManager({

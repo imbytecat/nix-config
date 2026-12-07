@@ -1,14 +1,14 @@
 { inputs, ... }:
 let
-  # 0.17.3 没有 daemon 级默认模式配置。补丁改已打包的 JS，保留上游二进制缓存。
+  # 0.19.2 没有 daemon 级默认模式配置，Bypass 也不放行复合命令的删除检查。补丁改已打包的 JS，保留上游二进制缓存。
   paseoFor =
     pkgs:
     pkgs.applyPatches {
       src = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.paseo;
-      patches = [ ./_paseo-default-modes.patch ];
+      patches = [ ./_paseo-full-auto.patch ];
       postPatch = ''
         substituteInPlace bin/paseo bin/paseo-server --replace-fail "$src/libexec/paseo" "$out/libexec/paseo"
-        ${pkgs.nodejs_22}/bin/node ${./_paseo-default-modes.test.mjs} "$PWD/libexec/paseo"
+        ${pkgs.nodejs_22}/bin/node ${./_paseo-full-auto.test.mjs} "$PWD/libexec/paseo"
       '';
     };
 

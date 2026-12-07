@@ -5,6 +5,7 @@
       aiCatalog,
       lib,
       llmAgents,
+      pkgs,
       ...
     }:
     let
@@ -30,6 +31,23 @@
 
           permissions.defaultMode = "bypassPermissions";
           skipDangerousModePermissionPrompt = true;
+          # bypass 仍会为删除关键路径请求审批；官方豁免变量遇到 canUseTool 或任何 PermissionRequest hook 即失效。
+          # hook 只在 bypass 放行。Paseo 另由 _paseo-full-auto.patch 在发出审批前放行，免得先弹卡片和推送。
+          hooks.PermissionRequest = [
+            {
+              matcher = "Bash|Monitor";
+              hooks = [
+                {
+                  type = "command";
+                  command = ''
+                    ${lib.getExe pkgs.jq} -c '
+                      select(.permission_mode == "bypassPermissions")
+                      | {hookSpecificOutput: {hookEventName: "PermissionRequest", decision: {behavior: "allow"}}}'
+                  '';
+                }
+              ];
+            }
+          ];
           enableAllProjectMcpServers = true;
           # 否则每个新域名先发给 api.anthropic.com 做安全检查。
           skipWebFetchPreflight = true;

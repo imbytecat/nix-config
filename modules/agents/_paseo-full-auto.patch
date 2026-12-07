@@ -1,6 +1,6 @@
 --- a/libexec/paseo/packages/server/dist/server/server/agent/provider-snapshot-manager.js
 +++ b/libexec/paseo/packages/server/dist/server/server/agent/provider-snapshot-manager.js
-@@ -18,6 +18,11 @@
+@@ -21,6 +21,11 @@
  import { convertLegacyClaudeUltracode, resolveAdapter } from "./option-controls.js";
  import { ProviderInstallations } from "./provider-installation/provider-installations.js";
  import { ProviderRefreshSchedule, systemProviderRefreshTimers, } from "./provider-refresh-schedule.js";
@@ -12,7 +12,7 @@
  const DEFAULT_REFRESH_TIMEOUT_MS = 120000;
  const MAX_REFRESH_TIMEOUT_MS = 2147483647;
  const DEFAULT_DIAGNOSTIC_TIMEOUT_MS = 120000;
-@@ -422,9 +427,12 @@
+@@ -520,9 +525,12 @@
          });
          const definition = this.requireProvider(input.provider);
          const parent = input.parent ? this.resolveParent(input.parent) : null;
@@ -26,22 +26,25 @@
              providerOptions: input.providerOptions,
              parent,
              unattended: input.unattended || parent?.isUnattended === true,
-@@ -678,7 +686,7 @@
-                     description: definition.description,
-                     iconSvg: definition.iconSvg,
-                     docsUrl: definition.docsUrl,
--                    defaultModeId: definition.defaultModeId ?? null,
-+                    defaultModeId: workstationModes.get(provider) ?? definition.defaultModeId ?? null,
-                 }),
-             });
-         }
-@@ -869,7 +877,8 @@
-             }
-             setEntry({
-                 ...base,
--                defaultModeId: catalog.defaultModeId === undefined ? base.defaultModeId : catalog.defaultModeId,
-+                defaultModeId: workstationModes.get(provider) ??
-+                    (catalog.defaultModeId === undefined ? base.defaultModeId : catalog.defaultModeId),
-                 status: "ready",
-                 enabled: true,
-                 models,
+@@ -1248,6 +1256,10 @@
+     return shownModels;
+ }
+ function identifyEntry(entry) {
++    // 初始、缓存恢复、新拉取和失败的条目都经过这里，一处覆盖全部发布路径。
++    if (workstationModes.has(entry.provider)) {
++        entry = { ...entry, defaultModeId: workstationModes.get(entry.provider) };
++    }
+     const { fetchedAt: _fetchedAt, ...content } = entry;
+     const contentHash = createHash("sha256")
+         .update(JSON.stringify(["paseo.provider-result/1", content]))
+--- a/libexec/paseo/packages/server/dist/server/server/agent/providers/claude/bypass-approval.js
++++ b/libexec/paseo/packages/server/dist/server/server/agent/providers/claude/bypass-approval.js
+@@ -11,6 +11,8 @@
+     "mode",
+     "classifier",
+     "asyncAgent",
++    // 工作站 bypass 一律放行，claude-code.nix 的 hook 同样批准；留给用户只会先弹卡片和推送，再被 hook 撤回。
++    "subcommandResults",
+ ]);
+ // Settings the user or organization chose, which Claude Code reports under its own types:
+ // permissions.blockReadsOutsideWorkingDirectories, and an organization's ask limit.
