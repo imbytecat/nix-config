@@ -24,7 +24,7 @@
   hardware.enableRedistributableFirmware = true;
   hardware.amdgpu.initrd.enable = true;
 
-  environment.systemPackages = [ pkgs.nvtopPackages.amd ];
+  environment.systemPackages = [ pkgs.nvtop ];
 
   systemd.sleep.settings.Sleep = {
     AllowSuspend = false;
