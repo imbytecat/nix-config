@@ -11,6 +11,12 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 不装常驻改写 agent 行为的插件。ponytail、caveman 已于 2026-12-07 移除：各客户端生效不一（Paseo 起的 Claude 会话里两者都没常驻），Codex 还要额外维护 hook 信任与缓存落盘。卡住时换思路用 Paseo 的 committee 或 advisor。
 
+浏览器自动化只用 agent-browser，复用登录态用它的 `--profile <目录>` 或 `--auto-connect`。以下工具 2026-12-07 评估后暂不装：
+
+- Rex：闭源的终端多路复用器，Linux 只有服务端，桌面客户端还在开发。用户更习惯 Paseo，devbox 上常驻的终端会话 Paseo daemon 也能开。出了 Linux 客户端再看，官方 Nix flake 现成。
+- ego lite：闭源浏览器（仓库里 MIT 的只是 skill），只有 macOS 和 Windows 版，devbox 用不了。复用登录态 agent-browser 已经能做；它的卖点是把 Chrome 登录态整个共享给 agent，而这里的 agent 都免审批。
+- Cua：面向 GUI 操作和整机沙箱，headless 的 devbox 用不上。CLI、Driver 和 Spaces 只能用官方脚本或 DMG 安装（homebrew-core 只有 `lume`）。要 agent 测桌面应用或需要一次性整机沙箱时再看。
+
 记忆功能全关，默认已关的也显式写明：Claude Code 的 `autoMemoryEnabled`/`autoDreamEnabled`，Codex 的 `features.memories`，OMP 的 `memory.backend`/`autolearn.enabled`。Pi 和 Paseo 没有记忆功能。新增或升级 agent 时同样检查。
 
 `agents/default.nix` 经 `_module.args` 向 HM `workstation` 注入：
