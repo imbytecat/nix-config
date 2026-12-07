@@ -94,7 +94,7 @@
 
 ## Conventions
 
-- Commit messages and in-file comments are zh-CN Conventional Commits (`feat(scope): 描述`). README and `.agents/skills/` are zh-CN; this file is English on purpose because it is agent-facing.
+- Commit messages and in-file comments are zh-CN Conventional Commits (`feat(scope): 描述`). Commit and push straight to `main`; no feature branches or PRs. README and `.agents/skills/` are zh-CN; this file is English on purpose because it is agent-facing.
 - Comments are rare: only WHY, gotchas and cross-file coupling an agent would likely miss.
 - Durable agent knowledge (user preferences, host gotchas, decisions) goes into this file or `.agents/skills/`: git syncs them to every device and every agent reads them. Agent memory features stay off because they keep per-device state that other devices and agents never see.
 - Telemetry: disable it only for vendors that turn it against the user; the call rests on vendor stance, not a proven mechanism (`docs/research/agent-telemetry-2026-11-23.md`). Anthropic is treated as hostile, so every Claude Code opt-out stays on even though API traffic goes to the gateway, and single-purpose switches are set next to `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`. Ordinary usage analytics are fine: existing one-line opt-outs may stay, but never add policy files, activation scripts or wrappers for them. Turning off update checks on Nix-managed binaries is a separate, functional reason.
