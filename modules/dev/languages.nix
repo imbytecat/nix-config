@@ -40,4 +40,18 @@
         "$HOME/.bun/bin"
       ];
     };
+
+  # rustc 经 PATH 上的 cc 链接，cc crate 也用它编译依赖里的 C/C++；macOS 的 cc 来自 Xcode。
+  # 不用 clang：nixpkgs 的 clang 闭包本身就含完整 gcc。make 给 openssl-src 这类 vendored 构建用。
+  # rustup 用 nixpkgs 的：它给装下的工具链 patchelf，并让 rust-lld 经 Nix ld wrapper 写 RUNPATH，
+  # 官方版的产物缺 RUNPATH（rust-lang/rust#162781）。mise 只在 ~/.cargo/bin/cargo 不存在时复用它。
+  aspects.nixos.workstation =
+    { pkgs, ... }:
+    {
+      environment.systemPackages = with pkgs; [
+        gcc
+        gnumake
+        rustup
+      ];
+    };
 }
