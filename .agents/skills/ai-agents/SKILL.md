@@ -38,7 +38,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 ## 工作站默认免工具审批
 
-- 所有受管 agent 默认自动执行命令、编辑和删除文件。新增或升级 agent 时，同时核对独立 CLI 与 Paseo 新会话的实际权限；保留用户显式选择的受限模式。
+- 所有受管 agent 默认自动执行命令、编辑和删除文件。新增或升级 agent 时，同时核对独立 CLI 与 Paseo 新会话的实际权限；保留用户显式选择的受限模式，agent 自己切进去的不算（见 Claude Code 的 `EnterPlanMode`）。
 - 验证时用临时目录里的测试文件覆盖普通命令和含删除操作的复合脚本。遇到弹窗，核对运行主机、会话模式和工具审批记录；仅看默认模式会漏掉客户端单独设置的审批。Paseo 里一闪而过、随即撤回的审批同样算回归：它照样触发应用内通知和手机推送。
 
 ## 各客户端
@@ -54,6 +54,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - 用户级 `permissions.defaultMode = "bypassPermissions"` 覆盖独立 CLI；`enableAllProjectMcpServers` 单独批准项目 `.mcp.json`。首次进入新仓库的交互式工作区信任独立于工具审批。
 - `dangerousRemoval` 在 bypass 下仍会请求审批。官方豁免变量 `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS` 只读启动环境，遇到 SDK 的 `canUseTool`（Paseo）或任何 `PermissionRequest` hook 即失效，不要与 hook 叠加。用户级 `PermissionRequest` hook 按事件中的当前模式判断，仅在 `bypassPermissions` 自动批准 `Bash` 和 `Monitor` 的命令请求，包括删除主目录；切换受限模式后即恢复原审批。提问和退出计划模式走各自的交互。
 - hook 的输入不含触发原因，所以 bypass 下命中显式 `ask` 规则的 Bash/Monitor 命令也会自动执行，其他仓库 `.claude/settings.json` 里的规则同样如此。要逐条确认就切 Always Ask，必须禁止的命令用 `deny`。
+- `permissions.deny = [ "EnterPlanMode" ]`：Claude 会在 bypass 下自行进入计划模式，免审批；之后 hook 与 Paseo 补丁都只认 bypass，WebSearch、子 agent 的非只读命令逐条弹审批，`ExitPlanMode` 还要人批准计划（2026-12-08 devbox 的 Paseo 会话 4 分钟弹了 6 张审批卡片）。被拒的工具不会进入模型的工具列表，子 agent 同样拿不到。用户手动选的计划模式不受影响，限制照旧。
 - Paseo 的 `canUseTool` 与 hook 并行，谁先回答算谁。上游 Bypass 只放行 Claude 自身检查；无法分析的多行 `bash -c` 后接管道等复合命令报 `subcommandResults`，会先发审批卡片和推送再被 hook 撤回（没有 hook 时一直等人，devbox 曾因此卡住 52 分钟）。`_paseo-full-auto.patch` 让 Paseo 在发出审批前直接放行它。
 - 回归用例：在临时目录创建 `permission-probe`，分别让 Claude 执行下面两条。CLI 与 Paseo 都应在无人确认时删掉测试文件，Paseo 不应发出审批；切到 `default` 并拒绝后文件应保留。第一条报 `safetyCheck`，上游 Paseo 本就放行，只能验 CLI；第二条报 `subcommandResults`，验 Paseo 补丁（改成单行就不再触发审批）。用回环模拟模型固定 tool_use，比让真实模型执行更稳。
 
@@ -64,6 +65,8 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
   rm -f permission-probe
   '; true | tail -1
   ```
+
+  计划模式另测：模拟模型依次调用 `EnterPlanMode`、`WebSearch`、`touch ./plan-probe`。init 消息的 `tools` 里不应有 `EnterPlanMode`，强行调用应报 `No such tool available`，后两步都不应发出 `can_use_tool`。
 - 不挂 plugin。若再挂：HM 把它 link 进 `~/.claude/skills/<name>`，manifest 以相对路径引用的组件（如 `hooks`）解析到 store 后被判为 `Path escapes plugin directory`，静默不加载；挂完用 `claude plugin list` 确认是 `loaded` 而非 `partly loaded`。
 - 模型只经 settings `env` 的 `ANTHROPIC_DEFAULT_{FABLE,OPUS,SONNET,HAIKU}_MODEL` 指到 catalog；context 1M 的加 `[1m]`，因为网关不替它确认扩展上下文。`apiKeyHelper` 读网关变量，不另设 `ANTHROPIC_AUTH_TOKEN`。
 - 遥测开关全开：`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` 外加冗余的单项开关（政策见 AGENTS.md 的 Telemetry）。`ENABLE_TOOL_SEARCH=false`：网关会丢 Anthropic server tool（`web_search` 实测，tool search 未实测）。这些放 settings `env` 而非 session 变量，从 Paseo 起的会话也生效。

@@ -23,6 +23,9 @@
           apiKeyHelper = "printf %s \"\$${aiCatalog.gateway.apiKeyEnv}\"";
 
           permissions.defaultMode = "bypassPermissions";
+          # Claude 会自行切进计划模式，离开 bypass 后 hook 与 Paseo 补丁都不再放行，WebSearch 和子 agent 的命令逐条等审批。
+          # 拒绝规则把工具从列表里拿掉；用户自己选的计划模式不受影响。
+          permissions.deny = [ "EnterPlanMode" ];
           skipDangerousModePermissionPrompt = true;
           # bypass 仍会为删除关键路径请求审批；官方豁免变量遇到 canUseTool 或任何 PermissionRequest hook 即失效。
           # hook 只在 bypass 放行。Paseo 另由 _paseo-full-auto.patch 在发出审批前放行，免得先弹卡片和推送。
