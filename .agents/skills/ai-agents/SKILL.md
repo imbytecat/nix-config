@@ -7,11 +7,11 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 ## 结构
 
-`codex.nix`、`claude-code.nix`、`omp.nix`、`pi.nix`、`paseo.nix` 把 catalog 映射到各客户端的原生配置。`skills.nix` 把 agent-browser 的 skill 逐项 link 到 `~/.agents/skills`，父目录保持可写，CLI 仍可装其他 skill。
+`codex.nix`、`claude-code.nix`、`omp.nix`、`pi.nix`、`paseo.nix` 把 catalog 映射到各客户端的原生配置。`skills.nix` 把 agent-browser 的 skill 逐项 link 到 `~/.agents/skills`（Codex、OMP、Pi 读这里），父目录保持可写，CLI 仍可装其他 skill；同一份再经 `programs.claude-code.skills` 装进 `~/.claude/skills`。Claude Code 不读 `~/.agents/skills`（2.1.337 实测），之前它的会话看不到 agent-browser，就自己装 Playwright 下载 Chrome。
 
 不装常驻改写 agent 行为的插件。ponytail、caveman 已于 2026-12-07 移除：各客户端生效不一（Paseo 起的 Claude 会话里两者都没常驻），Codex 还要额外维护 hook 信任与缓存落盘。卡住时换思路用 Paseo 的 committee 或 advisor。
 
-浏览器自动化只用 agent-browser，复用登录态用它的 `--profile <目录>` 或 `--auto-connect`。以下工具 2026-12-07 评估后暂不装：
+浏览器自动化只用 agent-browser，复用登录态用它的 `--profile <目录>` 或 `--auto-connect`。Linux 上 wrapper 固定用 nixpkgs Chromium，macOS 上它找到 Homebrew 装的 Chromium.app；`AGENT_BROWSER_NO_VERSION_CHECK=1` 关掉启动时的 CVE 版本检查，原因写在 `agents/default.nix`。项目自带 Playwright 等工具下载的 Chrome 和截图字体见 AGENTS.md 的 `dev/browser.nix`。以下工具 2026-12-07 评估后暂不装：
 
 - Rex：闭源的终端多路复用器，Linux 只有服务端，桌面客户端还在开发。用户更习惯 Paseo，devbox 上常驻的终端会话 Paseo daemon 也能开。出了 Linux 客户端再看，官方 Nix flake 现成。
 - ego lite：闭源浏览器（仓库里 MIT 的只是 skill），只有 macOS 和 Windows 版，devbox 用不了。复用登录态 agent-browser 已经能做；它的卖点是把 Chrome 登录态整个共享给 agent，而这里的 agent 都免审批。

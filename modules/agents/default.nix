@@ -25,5 +25,9 @@
         llmAgents.skills
         llmAgents.agent-browser
       ];
+
+      # 浏览器版本随 Nix（Linux 上 wrapper 指定的 Chromium）或 Homebrew（macOS 的 Chromium.app）更新。
+      # 版本检查每次启动都劝 agent 跑 `agent-browser install`：下载的 Chrome 在 Linux 上被 wrapper 跳过，在 macOS 上会盖过 Homebrew 版且不再更新。
+      home.sessionVariables.AGENT_BROWSER_NO_VERSION_CHECK = "1";
     };
 }
