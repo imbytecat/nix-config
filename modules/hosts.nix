@@ -97,12 +97,7 @@ in
   };
 
   perSystem =
-    {
-      lib,
-      pkgs,
-      system,
-      ...
-    }:
+    { lib, pkgs, ... }:
     let
       # 仅强制求值 drvPath；丢弃 derivation 上下文，避免 Linux 真构建 Darwin 闭包。
       evalOnly =
@@ -114,11 +109,11 @@ in
         );
     in
     {
-      checks = lib.optionalAttrs (system == "x86_64-linux") (
+      # 两个平台都检查全部主机：求值里没有 IFD，任一平台都求值得了另一平台的主机。
+      checks =
         lib.mapAttrs' (
           name: host: evalOnly name host.config.system.build.toplevel.drvPath
         ) config.flake.nixosConfigurations
-        // lib.mapAttrs' (name: host: evalOnly name host.system.drvPath) config.flake.darwinConfigurations
-      );
+        // lib.mapAttrs' (name: host: evalOnly name host.system.drvPath) config.flake.darwinConfigurations;
     };
 }

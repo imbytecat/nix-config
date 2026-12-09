@@ -2,6 +2,9 @@
 class := if os() == "macos" { "darwin" } else { "nixos" }
 rebuild := if os() == "macos" { "darwin-rebuild" } else { "nixos-rebuild" }
 
+# IFD 要在求值时构建，只有与主机同平台的机器做得到；禁用它，两个平台才都求值得了全部主机。
+no_ifd := "--option allow-import-from-derivation false"
+
 default:
     @just --list
 
@@ -52,19 +55,19 @@ boot host: (_guard host) (_sops_key class host)
 rollback:
     sudo nixos-rebuild switch --rollback
 
-[doc('打印每台 host 的 toplevel drvPath；纯重构前后应逐行相同。macOS 只含 darwin：NixOS 桌面求值依赖 IFD')]
+[doc('打印每台 host 的 toplevel drvPath；纯重构前后应逐行相同')]
 [group('check')]
 eval:
     #!/usr/bin/env bash
     set -euo pipefail
-    for configs in {{ if os() == "linux" { "nixosConfigurations darwinConfigurations" } else { "darwinConfigurations" } }}; do
-      nix eval --raw ".#$configs" --apply 'cs: builtins.concatStringsSep "" (map (n: "${n} ${cs.${n}.config.system.build.toplevel.drvPath}\n") (builtins.attrNames cs))'
+    for configs in nixosConfigurations darwinConfigurations; do
+      nix eval {{ no_ifd }} --raw ".#$configs" --apply 'cs: builtins.concatStringsSep "" (map (n: "${n} ${cs.${n}.config.system.build.toplevel.drvPath}\n") (builtins.attrNames cs))'
     done
 
-[doc('nix flake check：格式、lint、全部 host 的 eval。host eval 挂在 x86_64-linux 上，macOS 用 just eval 补')]
+[doc('nix flake check：格式、lint、全部 host 的 eval')]
 [group('check')]
 check:
-    nix flake check --show-trace
+    nix flake check --show-trace {{ no_ifd }}
 
 [doc('dry-run 看 {{host}} 配置会编译/下载什么（含 home-manager closure，仅本平台 host）')]
 [group('check')]
