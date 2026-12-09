@@ -34,21 +34,24 @@ let
     };
 in
 {
-  aspects.nixos.base.imports = [
-    inputs.home-manager.nixosModules.home-manager
-    integration
-  ];
+  aspects.nixos.base = {
+    imports = [
+      inputs.home-manager.nixosModules.home-manager
+      integration
+    ];
+    # root 在每台 NixOS 上都有 base：服务器直接登录它，工作站经 sudo -i 或 root SSH。
+    home-manager.users.root.imports = [ aspects.homeManager.base ];
+  };
 
   aspects.darwin.base.imports = [
     inputs.home-manager.darwinModules.home-manager
     integration
   ];
 
-  # base 跟着登录用户走：工作站是 ${username}，服务器是 root。
+  # 工作站的账户在 base 上再叠 workstation（与 desktop）。
   # 服务器不传 username 和密钥，base 里的模块一旦依赖工作站才有的参数，eval-<host> 就会失败。
   aspects.nixos.workstation = workstationUser;
   aspects.darwin.workstation = workstationUser;
-  aspects.nixos.server.home-manager.users.root.imports = [ aspects.homeManager.base ];
 
   aspects.nixos.desktop = desktopUser;
   aspects.darwin.desktop = desktopUser;
