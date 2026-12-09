@@ -15,7 +15,7 @@
 
 flake 目标、`hosts/<host>` 目录和 `networking.hostName` 必须同名。
 
-`workstation` 给 Mac、PC 和 `awesome-devbox` 提供同一个 `imbytecat` 账号及日用环境。Mac 和 PC 叠加 `desktop`，安装图形应用和桌面集成。业务服务器和网关使用 root-only 的 `server` 基线。
+每台主机的登录用户共用同一套 shell 环境（zsh、提示符、编辑器、常用 CLI）：工作站是 `imbytecat`，业务服务器和网关是 root。`workstation` 再给 Mac、PC 和 `awesome-devbox` 加上 `imbytecat` 账号、开发工具链和 agent；Mac 和 PC 叠加 `desktop`，安装图形应用和桌面集成。业务服务器和网关使用 root-only 的 `server` 基线。
 
 ## 日常使用
 

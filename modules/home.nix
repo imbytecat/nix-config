@@ -2,23 +2,23 @@
 
 let
   inherit (config) aspects;
-  integration.home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    extraSpecialArgs = { inherit inputs; };
-  };
 
-  workstationUser =
-    {
-      lib,
-      pkgs,
-      username,
-      ...
-    }:
+  integration =
+    { lib, pkgs, ... }:
     {
       home-manager = {
+        useGlobalPkgs = true;
+        useUserPackages = true;
         # 配置以 Nix 为准：与托管文件冲突的已有文件直接删除再链接，不留 .bak。
         backupCommand = "${lib.getExe' pkgs.coreutils "rm"} -f";
+        extraSpecialArgs = { inherit inputs; };
+      };
+    };
+
+  workstationUser =
+    { username, ... }:
+    {
+      home-manager = {
         extraSpecialArgs = { inherit username; };
         users.${username}.imports = [
           aspects.homeManager.base
@@ -34,17 +34,21 @@ let
     };
 in
 {
-  aspects.nixos.workstation.imports = [
+  aspects.nixos.base.imports = [
     inputs.home-manager.nixosModules.home-manager
     integration
-    workstationUser
   ];
 
-  aspects.darwin.workstation.imports = [
+  aspects.darwin.base.imports = [
     inputs.home-manager.darwinModules.home-manager
     integration
-    workstationUser
   ];
+
+  # base 跟着登录用户走：工作站是 ${username}，服务器是 root。
+  # 服务器不传 username 和密钥，base 里的模块一旦依赖工作站才有的参数，eval-<host> 就会失败。
+  aspects.nixos.workstation = workstationUser;
+  aspects.darwin.workstation = workstationUser;
+  aspects.nixos.server.home-manager.users.root.imports = [ aspects.homeManager.base ];
 
   aspects.nixos.desktop = desktopUser;
   aspects.darwin.desktop = desktopUser;

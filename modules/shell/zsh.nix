@@ -4,8 +4,8 @@ let
   };
 in
 {
-  aspects.nixos.workstation = enable;
-  aspects.darwin.workstation = enable;
+  aspects.nixos.base = enable;
+  aspects.darwin.base = enable;
 
   aspects.homeManager.base =
     { lib, ... }:

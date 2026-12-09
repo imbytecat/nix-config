@@ -213,7 +213,19 @@ root 根本不往 state dir 写东西，属主问题从根上消失。
 | 订阅脚本不加 `flock` | systemd 本就串行同一 unit 的 job，timer、path unit 与手动 start 不会重叠 |
 | 不调 socket buffer sysctl | 内核已有 4 MiB 上限；订阅出站是 ss/vless，本机不跑 quic-go，不会要 7 MiB。换 hysteria2/tuic 且 journal 真出现告警再说 |
 | 网关不进 tailnet | 加固的单点上不跑外部控制面；网关自身出站按设计不走代理，穿 GFW 的 Tailscale 也不稳定。经 LAN 访问 |
+| root 的共享 shell 环境关掉 catppuccin 自动主题 | 网关自身出站不走代理，从 Mac 部署时由网关自己构建，闭包必须只靠官方缓存（及 USTC 镜像）取齐。各工具的主题源码在 GitHub、成品在 `catppuccin.cachix.org`：实测只留官方缓存时，要自己联网下载的源码从 0 个变成 9 个。`hosts/mihomo-gateway` 强制关掉 `catppuccin.autoEnable` 后回到 0；提示符调色板来自 flake input，不受影响 |
 | 只加固网关 | 威胁模型不对称：网关面对 GFW（只用加密 DNS、净化外部输入、沙箱化 unit）；日用机以便利为先，不要"加固"它们 |
+
+### 重建自给性检查
+
+给网关加任何东西之前，确认它仍能只靠官方缓存重建。把 derivation 拷进空 store 做 dry-run，`will be built` 里不能出现 `-source.drv` 这类要联网下载的定长输出（HM 生成的配置文件、unit 属于本地构建，不算）：
+
+```bash
+drv=$(nix eval --raw .#nixosConfigurations.mihomo-gateway.config.system.build.toplevel.drvPath)
+store='local?root=/tmp/gateway-empty-store'
+nix copy --derivation --to "$store" "$drv"
+nix build --dry-run --store "$store" --option substituters https://cache.nixos.org "$drv^out"
+```
 
 ### 隔离故障回归
 

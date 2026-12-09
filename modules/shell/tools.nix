@@ -94,6 +94,7 @@
         libredwg # FreeCAD DWG
       ];
 
+      # 不进 base：默认构建带图像库，服务器上要多出 156 MiB。
       programs.fastfetch.enable = true;
 
       programs.direnv = {
