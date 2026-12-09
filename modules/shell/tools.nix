@@ -77,6 +77,15 @@
 
       programs.ripgrep.enable = true;
       programs.fd.enable = true;
+      programs.fastfetch.enable = true;
+    };
+
+  # 默认包为图像、显卡与桌面探测带上一批可选库，在服务器上是 158 MiB；
+  # 无头机器用不到它们，直接装本体：输出相同，只占 6 MiB。
+  aspects.nixos.server =
+    { pkgs, ... }:
+    {
+      home-manager.users.root.programs.fastfetch.package = pkgs.fastfetch-unwrapped;
     };
 
   # 开发和 agent 才用得到的留在工作站。
@@ -93,9 +102,6 @@
         pandoc
         libredwg # FreeCAD DWG
       ];
-
-      # 不进 base：默认构建带图像库，服务器上要多出 156 MiB。
-      programs.fastfetch.enable = true;
 
       programs.direnv = {
         enable = true;
