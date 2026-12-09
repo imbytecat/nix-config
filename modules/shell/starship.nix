@@ -1,5 +1,5 @@
 {
-  aspects.homeManager.workstation =
+  aspects.homeManager.base =
     { inputs, lib, ... }:
 
     {

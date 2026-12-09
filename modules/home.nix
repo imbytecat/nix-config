@@ -20,7 +20,10 @@ let
         # 配置以 Nix 为准：与托管文件冲突的已有文件直接删除再链接，不留 .bak。
         backupCommand = "${lib.getExe' pkgs.coreutils "rm"} -f";
         extraSpecialArgs = { inherit username; };
-        users.${username}.imports = [ aspects.homeManager.workstation ];
+        users.${username}.imports = [
+          aspects.homeManager.base
+          aspects.homeManager.workstation
+        ];
       };
     };
 
@@ -47,7 +50,7 @@ in
   aspects.darwin.desktop = desktopUser;
 
   # username 与 homeDirectory 由 HM 的 OS 集成从 users.users 推导。
-  aspects.homeManager.workstation = {
+  aspects.homeManager.base = {
     home.stateVersion = "26.05";
     xdg.enable = true;
   };

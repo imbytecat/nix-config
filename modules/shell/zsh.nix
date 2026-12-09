@@ -7,7 +7,7 @@ in
   aspects.nixos.workstation = enable;
   aspects.darwin.workstation = enable;
 
-  aspects.homeManager.workstation =
+  aspects.homeManager.base =
     { lib, ... }:
     {
       programs.zsh = {
@@ -32,7 +32,6 @@ in
           ll = "eza -lh";
           lla = "eza -lah --time-style=long-iso";
           cat = "bat --paging=never";
-          lg = "lazygit";
         };
 
         initContent = lib.mkMerge [

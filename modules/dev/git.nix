@@ -12,6 +12,35 @@ in
   aspects.nixos.workstation = teaConfig;
   aspects.darwin.workstation = teaConfig;
 
+  aspects.homeManager.base = {
+    programs.git = {
+      enable = true;
+      signing.format = null;
+      settings = {
+        user.name = "imbytecat";
+        user.email = "imbytecat@gmail.com";
+        merge.conflictstyle = "zdiff3";
+        pull.rebase = true;
+        push.autoSetupRemote = true;
+        init.defaultBranch = "main";
+        rerere.enabled = true;
+        diff.algorithm = "histogram";
+        core.autocrlf = "input";
+      };
+    };
+
+    programs.delta = {
+      enable = true;
+      enableGitIntegration = true;
+      options = {
+        navigate = true;
+        side-by-side = true;
+        line-numbers = true;
+      };
+    };
+  };
+
+  # forge 客户端要 token，lazygit 只在写代码时用：留在工作站。
   aspects.homeManager.workstation =
     { pkgs, ... }:
 
@@ -27,32 +56,6 @@ in
         };
       };
 
-      programs.git = {
-        enable = true;
-        signing.format = null;
-        settings = {
-          user.name = "imbytecat";
-          user.email = "imbytecat@gmail.com";
-          merge.conflictstyle = "zdiff3";
-          pull.rebase = true;
-          push.autoSetupRemote = true;
-          init.defaultBranch = "main";
-          rerere.enabled = true;
-          diff.algorithm = "histogram";
-          core.autocrlf = "input";
-        };
-      };
-
-      programs.delta = {
-        enable = true;
-        enableGitIntegration = true;
-        options = {
-          navigate = true;
-          side-by-side = true;
-          line-numbers = true;
-        };
-      };
-
       programs.lazygit = {
         enable = true;
         settings = {
@@ -65,5 +68,7 @@ in
           disableStartupPopups = true;
         };
       };
+
+      programs.zsh.shellAliases.lg = "lazygit";
     };
 }

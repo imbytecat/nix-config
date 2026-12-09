@@ -14,7 +14,7 @@ in
       inherit catppuccin;
     };
 
-  aspects.homeManager.workstation =
+  aspects.homeManager.base =
     { inputs, ... }:
     {
       imports = [ inputs.catppuccin.homeModules.catppuccin ];

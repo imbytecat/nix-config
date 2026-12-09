@@ -1,5 +1,5 @@
 {
-  aspects.homeManager.workstation = {
+  aspects.homeManager.base = {
     programs.neovim = {
       enable = true;
       defaultEditor = true;

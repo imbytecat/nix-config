@@ -1,28 +1,20 @@
 {
   aspects.darwin.workstation.homebrew.brews = [ "mole" ];
 
-  aspects.homeManager.workstation =
-    { config, pkgs, ... }:
+  # 手敲命令时的导航、查看与搜索，每台机器的登录用户都有。
+  aspects.homeManager.base =
+    { pkgs, ... }:
 
     {
       home.packages = with pkgs; [
         dust
         jq
         sd
-        socat
-        # agent 查项目里的 SQLite 用；不进 nixos/base：NixOS 系统包连 doc 输出一起装，sqlite 的有 36 MiB。
-        sqlite-interactive
         wget
         yq
 
         ouch
-
-        ffmpeg
-        pandoc
-        libredwg # FreeCAD DWG
       ];
-
-      programs.fastfetch.enable = true;
 
       programs.fzf = {
         enable = true;
@@ -59,22 +51,6 @@
         options = [ "--cmd cd" ];
       };
 
-      programs.direnv = {
-        enable = true;
-        nix-direnv.enable = true;
-        config = {
-          global = {
-            warn_timeout = "120s";
-          };
-          whitelist = {
-            prefix = [
-              "${config.home.homeDirectory}/Developer"
-              "${config.home.homeDirectory}/nix-config"
-            ];
-          };
-        };
-      };
-
       programs.bat = {
         enable = true;
         extraPackages = with pkgs.bat-extras; [
@@ -101,5 +77,39 @@
 
       programs.ripgrep.enable = true;
       programs.fd.enable = true;
+    };
+
+  # 开发和 agent 才用得到的留在工作站。
+  aspects.homeManager.workstation =
+    { config, pkgs, ... }:
+
+    {
+      home.packages = with pkgs; [
+        socat
+        # agent 查项目里的 SQLite 用；不进 nixos/base：NixOS 系统包连 doc 输出一起装，sqlite 的有 36 MiB。
+        sqlite-interactive
+
+        ffmpeg
+        pandoc
+        libredwg # FreeCAD DWG
+      ];
+
+      programs.fastfetch.enable = true;
+
+      programs.direnv = {
+        enable = true;
+        nix-direnv.enable = true;
+        config = {
+          global = {
+            warn_timeout = "120s";
+          };
+          whitelist = {
+            prefix = [
+              "${config.home.homeDirectory}/Developer"
+              "${config.home.homeDirectory}/nix-config"
+            ];
+          };
+        };
+      };
     };
 }

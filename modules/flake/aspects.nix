@@ -22,6 +22,7 @@ let
       "desktop"
     ];
     homeManager = [
+      "base"
       "workstation"
       "desktop"
     ];
