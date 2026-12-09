@@ -15,6 +15,13 @@
         pciutils
         usbutils
         smartmontools
+
+        # macOS 自带、agent 默认可用，NixOS 不带；unzip 与 zip 也是 Flutter 在 Linux 上的前置。
+        bc
+        file
+        unzip
+        xxd
+        zip
       ];
 
       zramSwap.enable = true;

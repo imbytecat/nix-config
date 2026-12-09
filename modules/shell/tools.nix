@@ -10,6 +10,8 @@
         jq
         sd
         socat
+        # agent 查项目里的 SQLite 用；不进 nixos/base：NixOS 系统包连 doc 输出一起装，sqlite 的有 36 MiB。
+        sqlite-interactive
         wget
         yq
 
