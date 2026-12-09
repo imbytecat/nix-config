@@ -1,14 +1,8 @@
 {
   aspects.homeManager.base =
-    { inputs, lib, ... }:
+    { lib, ... }:
 
     {
-      catppuccin = {
-        # 绕开默认 Starship port 的 IFD。
-        sources.starship = inputs.catppuccin-starship + "/themes";
-        starship.enable = true;
-      };
-
       programs.starship = {
         enable = true;
 

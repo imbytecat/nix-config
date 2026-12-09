@@ -213,12 +213,12 @@ root 根本不往 state dir 写东西，属主问题从根上消失。
 | 订阅脚本不加 `flock` | systemd 本就串行同一 unit 的 job，timer、path unit 与手动 start 不会重叠 |
 | 不调 socket buffer sysctl | 内核已有 4 MiB 上限；订阅出站是 ss/vless，本机不跑 quic-go，不会要 7 MiB。换 hysteria2/tuic 且 journal 真出现告警再说 |
 | 网关不进 tailnet | 加固的单点上不跑外部控制面；网关自身出站按设计不走代理，穿 GFW 的 Tailscale 也不稳定。经 LAN 访问 |
-| root 的 catppuccin 主题在网关上本地构建，源码求值时取 | 网关自身出站不走代理，从 Mac 部署时由网关自己构建，闭包必须只靠官方缓存（及 USTC 镜像）取齐。主题成品在 `catppuccin.cachix.org`、源码在 GitHub：实测只留官方缓存时，要自己联网下载的源码有 9 个。`hosts/mihomo-gateway` 把源码改成求值时下载（store 路径与原来相同），随 derivation 从发起部署的机器拷来，回到 0 个，9 个主题包的内容与其它机器逐字节相同。构建依赖的 `whiskers` 固定用 nixpkgs 的包：上游自带的那份眼下恰好是同一个 store 路径，版本一错开就得在网关上下 crates、编译 Rust。整体关掉 `catppuccin.autoEnable` 的做法用过，网关因此没有主题，已换掉，不要改回去 |
+| 网关不为主题做任何特殊处理 | 网关自身出站不走代理，从 Mac 部署时由网关自己构建，闭包必须只靠官方缓存（及 USTC 镜像）取齐；主题成品在 `catppuccin.cachix.org`、源码在 GitHub，两头都够不着。解法放在 `modules/catppuccin.nix`，对六台机器一视同仁：源码在求值时下载（store 路径与构建时下载的相同），随 derivation 从发起部署的机器拷来；构建用的 `whiskers` 取 nixpkgs 的包，官方缓存里有。实测只留官方缓存时，网关要自己联网下载的定长输出为 0 个，root 的用户环境与另两台服务器是同一个 derivation。只改网关的做法用过两种，都已换掉，不要改回去：整体关掉 `catppuccin.autoEnable`（网关没有主题）；在 `hosts/mihomo-gateway` 里单独覆盖 `catppuccin.sources`（规则只有网关在用，其余机器仍靠 cachix 和求值时构建） |
 | 只加固网关 | 威胁模型不对称：网关面对 GFW（只用加密 DNS、净化外部输入、沙箱化 unit）；日用机以便利为先，不要"加固"它们 |
 
 ### 重建自给性检查
 
-给网关加任何东西之前、更新 `catppuccin` 输入之后，确认它仍能只靠官方缓存重建。把 derivation 拷进空 store 做 dry-run，`will be built` 里不能出现 `-source.drv` 这类要联网下载的定长输出，也不能出现 `catppuccin-whiskers` 或 cargo 相关的构建（它应当在 `will be fetched` 里）。HM 生成的配置文件、unit 和 `catppuccin-bat` 这类主题包属于本地构建，不算：
+给网关或每台机器共用的 `base` 层加任何东西之前、更新 `catppuccin` 输入之后，确认网关仍能只靠官方缓存重建。把 derivation 拷进空 store 做 dry-run，`will be built` 里不能出现 `-source.drv` 这类要联网下载的定长输出，也不能出现 `catppuccin-whiskers` 或 cargo 相关的构建（它应当在 `will be fetched` 里）。HM 生成的配置文件、unit 和 `catppuccin-bat` 这类主题包属于本地构建，不算：
 
 ```bash
 drv=$(nix eval --raw .#nixosConfigurations.mihomo-gateway.config.system.build.toplevel.drvPath)

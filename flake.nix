@@ -129,11 +129,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    catppuccin-starship = {
-      url = "github:catppuccin/starship";
-      flake = false;
-    };
-
     # catppuccin/nix 无 Konsole port，直接挂官方 colorscheme。
     catppuccin-konsole = {
       url = "github:catppuccin/konsole";
