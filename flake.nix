@@ -5,7 +5,8 @@
   # nixos-anywhere 会另行转发目标机 nix.settings，justfile 不再复制。
   nixConfig = {
     extra-substituters = [
-      # cache.nixos.org 国内镜像，沿用官方签名
+      # cache.nixos.org 的国内镜像，沿用官方签名。排在官方缓存之后、优先级相同，所以只是后备：
+      # 官方缓存完全连不上时才由它提供下载，平时每个官方缓存里没有的路径都要多问它一次。
       "https://mirrors.ustc.edu.cn/nix-channels/store"
       "https://nix-community.cachix.org"
       "https://nixpkgs-unfree.cachix.org"
