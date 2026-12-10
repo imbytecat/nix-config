@@ -1,9 +1,5 @@
-{ inputs, lib, ... }:
+{ aiCatalog, lib, ... }:
 let
-  catalog = import ./_ai-catalog.nix {
-    inherit lib;
-    modelsDev = inputs.models-dev;
-  };
   syncLogin =
     config: pkgs: username:
     lib.getExe (
@@ -12,7 +8,7 @@ let
         text = ''
           # shellcheck source=/dev/null
           source ${lib.escapeShellArg config.sops.secrets."agents.env".path}
-          printf '%s\n' "''${${catalog.gateway.apiKeyEnv}:?}" |
+          printf '%s\n' "''${${aiCatalog.gateway.apiKeyEnv}:?}" |
             ${lib.getExe config.home-manager.users.${username}.programs.codex.package} login --with-api-key
         '';
       }
