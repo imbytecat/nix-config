@@ -75,6 +75,9 @@ in
           ShiftToggle = "Off";
           # 版本由 flake input 管理。
           CheckUpdate = "False";
+          # 万象词库只写路径，词库包由每台机器在设置界面里下载一次；文件不在时插件退回自带的雾凇。
+          # 不用 Nix 取词库包：它的哈希不随 just up wowtype 更新。
+          Lexicon = "~/.local/share/wowtype/dicts/wanxiang/lexicon.tsv";
         };
       };
     };
