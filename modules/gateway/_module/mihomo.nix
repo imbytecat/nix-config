@@ -159,14 +159,6 @@ let
       # 这次运行读到的 env。运行期间 path unit 不监视文件，结束时拿它比对（见 finish）。
       envSum="$(sha256sum < "${envFile}")"
 
-      # API 监听在局域网上：没有 SECRET 就是一个无认证的控制面，所以两个变量缺一不可。
-      for name in CONFIG_URL SECRET; do
-        if [ -z "''${!name:-}" ]; then
-          echo "$name is not set in ${envFile}"
-          exit 1
-        fi
-      done
-
       # 清理 SIGKILL 或断电留下的历史凭据临时文件。
       rm -f "${stateDir}"/.mihomo-config.*.yaml
 
@@ -187,6 +179,59 @@ let
         fi
       }
       trap finish EXIT
+
+      # -t 只校验静态配置；轮询 10 秒捕获 RestartSec=5s 的崩溃。
+      wait_healthy() {
+        for _ in $(seq 10); do
+          systemctl is-active --quiet mihomo || return 1
+          sleep 1
+        done
+        return 0
+      }
+
+      # 让 mihomo 换上盘上的配置并观察，起不来就退回上一份。
+      # 从换上去到出结果，盘上留着 unverified 标记（见下面一段）。
+      apply() {
+        # 必须忽略 restart 返回值，否则 set -e 会跳过下方回滚。
+        systemctl restart mihomo || true
+        if wait_healthy; then
+          rm -f "${configFile}.unverified"
+          return
+        fi
+
+        echo "mihomo failed to start with new config"
+        if [ ! -f "${configFile}.bak" ]; then
+          echo "No previous configuration to roll back to"
+          exit 1
+        fi
+        echo "Rolling back to previous configuration"
+        # 在同一目录里写好再改名：打断在半路也不会留下半份配置。
+        install -m 0600 "${configFile}.bak" "$tmp"
+        mv -f "$tmp" "${configFile}"
+        rm -f "${configFile}.unverified"
+        systemctl restart mihomo || true
+        if wait_healthy; then
+          echo "Rolled back; mihomo running on previous configuration"
+        else
+          echo "Rollback failed too; mihomo is down"
+        fi
+        exit 1
+      }
+
+      # 上一次运行换上了新配置，没等到结果就被打断（部署时重启这个 unit、关机、断电）：先把它验完。
+      # 不然同一份订阅再拉下来与盘上的一样，会被当成没有变化放过去，起不来的配置就一直留着。
+      if [ -e "${configFile}.unverified" ]; then
+        echo "The previous run stopped before its configuration was verified; verifying it now"
+        apply
+      fi
+
+      # API 监听在局域网上：没有 SECRET 就是一个无认证的控制面，所以两个变量缺一不可。
+      for name in CONFIG_URL SECRET; do
+        if [ -z "''${!name:-}" ]; then
+          echo "$name is not set in ${envFile}"
+          exit 1
+        fi
+      done
 
       # 软链已有 geo 避免重复下载；新机在临时目录验证。
       for f in "${stateDir}"/*.dat "${stateDir}"/*.mmdb "${stateDir}"/*.metadb; do
@@ -249,39 +294,11 @@ let
       if [ -f "${configFile}" ]; then
         install -m 0600 "${configFile}" "${configFile}.bak"
       fi
+      touch "${configFile}.unverified"
       mv -f "$tmp" "${configFile}"
 
-      # -t 只校验静态配置；轮询 10 秒捕获 RestartSec=5s 的崩溃并触发回滚。
-      wait_healthy() {
-        for _ in $(seq 10); do
-          systemctl is-active --quiet mihomo || return 1
-          sleep 1
-        done
-        return 0
-      }
-
       echo "Configuration updated; restarting mihomo"
-      # 必须忽略 restart 返回值，否则 set -e 会跳过下方回滚。
-      systemctl restart mihomo || true
-
-      if wait_healthy; then
-        exit 0
-      fi
-
-      echo "mihomo failed to start with new config"
-      if [ ! -f "${configFile}.bak" ]; then
-        echo "No previous configuration to roll back to"
-        exit 1
-      fi
-      echo "Rolling back to previous configuration"
-      install -m 0600 "${configFile}.bak" "${configFile}"
-      systemctl restart mihomo || true
-      if wait_healthy; then
-        echo "Rolled back; mihomo running on previous configuration"
-      else
-        echo "Rollback failed too; mihomo is down"
-      fi
-      exit 1
+      apply
     '';
   };
 in

@@ -30,7 +30,7 @@ mihomo -f <file>       # 指定配置文件
 
 | 文件 | 内容 |
 | --- | --- |
-| `mihomo.nix` | Mihomo 服务与订阅：拉取 → 展开锚点 → 白名单净化 → 合并 `baseConfig` → `mihomo -t` → 换上并观察 10 秒 → 起不来就回滚；定时拉取与失败重试 |
+| `mihomo.nix` | Mihomo 服务与订阅：拉取 → 展开锚点 → 白名单净化 → 合并 `baseConfig` → `mihomo -t` → 换上并观察 10 秒 → 起不来就回滚（中途被打断，下一次运行接着验）；定时拉取与失败重试 |
 | `tproxy.nix` | 内核参数、nftables（TCP/UDP 走 TPROXY，DNS 走 dstnat）、策略路由 |
 | `network.nix` | networkd 与 resolved（网关自己的解析） |
 | `constants.nix` | TPROXY 7894、mixed 7890、DNS 1053、fwmark 6666（0x1a0a）、路由表 100 |
@@ -212,6 +212,7 @@ root 根本不往 state dir 写东西，属主问题从根上消失。
 | 拉取失败用单独的 timer 重试 | 上游还没通或订阅站暂时不可达时，过一会儿多半就好；校验不过或起不来的订阅再拉也是同一份，留给 6 小时一次的定时拉取。不用 `Restart=`：处在 auto-restart 等待里的 oneshot 会把新的 start 请求排到等待结束，改好 env 再部署要干等。`mihomo-subscribe-retry.timer` 是 `OnUnitInactiveSec`，脚本在拉取失败时启动它、拉到时停掉它 |
 | 拉取期间换掉的 env 由脚本结束时自己补一次 | path unit 在它触发的 unit 运行期间不监视文件，结束后对 `PathChanged` 也不补查（systemd 262 的 `src/core/path.c`：`path_enter_waiting` 见到被触发的 unit 在跑就 `path_unwatch`；`path_spec_check_good` 在 `from_trigger_notify` 时不算数）。一次拉取要几秒，订阅站不通时带着 curl 的重试要几分钟，这期间换掉的 env 原本得等下一轮定时拉取。脚本开头记下 env 的 sha256，结束时不一样就 `systemctl --no-block restart` 自己；这一步排在清理之后，打断不了换配置和回滚。restart 会先向这次运行发 SIGTERM，脚本在发出请求前忽略它，这一次才按自己的结果退出：不然 oneshot 被信号结束会记成 `Failed with result 'signal'`（实测）。剩下的空当只有 systemd 读完 env 到脚本取摘要之间的几毫秒 |
 | 换配置后校验 `is-active` 并回滚 `.bak` | `mihomo -t` 只查静态语法；端口占用、节点字段组合非法只在运行时暴露。无人值守必须能自己退回上一份 |
+| 从换上去到出结果，盘上留着 `config.yaml.unverified` | 观察的 10 秒里运行可能被打断：`just deploy` 先送 env 再切换，env 触发的这一次还没出结果，切换若改到这个 unit 就先停掉它再启动（nixpkgs 的 `switch-to-configuration-ng`，`handle_modified_unit`：状态不是 inactive 的 unit 都这样处理，activating 的 oneshot 也算）；另外还有关机和断电。打断之后盘上是没验过的新配置，下一次拉到同一份、与盘上一样，原先会走「没有变化」的捷径，起不来的配置从此没人回滚（2026-12-11 在测试里复现：再跑一次的日志是 `No changes; skip restart`，订阅 unit 报成功，Mihomo 一直起不来）。标记在备份写完之后、改名之前建，出结果（留下或回滚完）才删；脚本开头见到它，先重启 Mihomo 把盘上那份验完，再做别的，所以不依赖这时订阅站还连得上。回滚也是同目录写好再改名，半路打断留不下半份配置 |
 | nft 关键规则常驻 `counter` | 本文排查流程第 2 步就要计数器，事后加要改规则、丢现场 |
 | `_module/` 是自足的 NixOS 模块 | 用户打算把它单独公开（2026-12-10）。只用 `config`、`lib`、`pkgs`，不认识本仓的 `inputs`、specialArgs、overlay 包、SOPS 和 aspect；本仓的接法（导出为 `nixosModules.mihomo-gateway`、挂到 `gateway` aspect 并启用、定义 `checks.gateway`）都在 `modules/gateway/default.nix`。测试用不带本仓 overlay 的 nixpkgs 跑，模块一旦依赖仓内的东西就在那里求值失败 |
 | 对外只有 `enable` 与 `environmentFile` | 使用者只需要提供订阅。网关成立所必需的设置是硬定义，和别的模块冲突时求值报错；随站点而变的偏好是 `lib.mkDefault`，直接赋值就能改：网卡匹配与 DHCP、本机的上游 DNS、TCP 调优、面板、拉取与重试间隔、日志保留。没有真实需求前不加 option，每多一个旋钮就多一种把网关配坏的办法 |
@@ -247,13 +248,13 @@ nix build --dry-run --store "$store" --option substituters https://cache.nixos.o
 
 ### 行为测试（`checks.gateway`）
 
-`_module/test/` 起三台 NixOS 虚拟机（客户端、网关、路由器兼假公网），跑真的 Mihomo、nftables 和 networkd；网关节点只导入并启用模块，和真机一样只有一个网口、地址靠 DHCP。只在 x86_64-linux 上有，需要 KVM，约两分钟。`just check` 会带上它，单独跑：
+`_module/test/` 起三台 NixOS 虚拟机（客户端、网关、路由器兼假公网），跑真的 Mihomo、nftables 和 networkd；网关节点只导入并启用模块，和真机一样只有一个网口、地址靠 DHCP。只在 x86_64-linux 上有，需要 KVM，约两分半。`just check` 会带上它，单独跑：
 
 ```bash
 nix build -L .#checks.x86_64-linux.gateway
 ```
 
-覆盖的行为，一条一个子测试：env 放好之前直连兜底且不开 API；env 放好后自动拉取；TCP/UDP（含目标端口低于 1024 的 UDP）由 Mihomo 代发；私网目的地址只转发；`src_valid_mark` 打开时照常接管；ICMP 原样转发且不发 redirect；任何服务器的 DNS 查询都被接管（UDP、TCP、fake-ip、无 AAAA）而网关自己的解析不受影响；订阅改不了监听、API 和本机网络；直连 IP 的请求按嗅探到的域名匹配；订阅里的锚点与合并键照原意展开；IPv6 不转发；Mihomo 停着时不放行；原地改 env 换 `SECRET`；校验不过的订阅不生效；订阅站回的报错不当成订阅；起不来就回滚；拉取失败后自己重试；拉取期间换掉的 env 不会漏掉；env 缺变量时报错。
+覆盖的行为，一条一个子测试：env 放好之前直连兜底且不开 API；env 放好后自动拉取；TCP/UDP（含目标端口低于 1024 的 UDP）由 Mihomo 代发；私网目的地址只转发；`src_valid_mark` 打开时照常接管；ICMP 原样转发且不发 redirect；任何服务器的 DNS 查询都被接管（UDP、TCP、fake-ip、无 AAAA）而网关自己的解析不受影响；订阅改不了监听、API 和本机网络；直连 IP 的请求按嗅探到的域名匹配；订阅里的锚点与合并键照原意展开；IPv6 不转发；Mihomo 停着时不放行；原地改 env 换 `SECRET`；校验不过的订阅不生效；订阅站回的报错不当成订阅；起不来就回滚；换到一半被打断，下一次运行接着出结果；拉取失败后自己重试；拉取期间换掉的 env 不会漏掉；env 缺变量时报错。
 
 每条断言都用变异确认过：把模块里对应的那一处改坏，测试必须失败。
 
@@ -272,8 +273,10 @@ nix build -L .#checks.x86_64-linux.gateway
 | 去掉「没有节点就不认」 | 一段 JSON 报错被当成订阅换了上去 |
 | 不忽略 DHCP 下发的 DNS | `resolvectl dns eth1` 多出路由器的地址 |
 | 不删 `dns.listen-routing-mark` | 客户端的 DNS 查询没有应答 |
+| 开头不查 `unverified` 标记 | 被打断后留在盘上的坏配置没有人回滚 |
+| 等拉取并校验过了才查 `unverified` 标记 | 订阅站连不上时，那份坏配置照样没有人回滚 |
 | 去掉结束时对 env 的比对 | 拉取期间换上的 `SECRET` 一直不生效，API 回 401 |
-| 重排之前不忽略 SIGTERM | 先跑完的那一次在日志里记成 `code=killed` |
+| 重排之前不忽略 SIGTERM | 先跑完的那一次在日志里记成 `code=killed, status=15/TERM` |
 
 改模块的行为时同步加子测试，并先确认模块没改之前它会失败。一条去掉后测试照过的规则，要么是测试漏了，要么是死规则：`iif lo return`、`ip6 mihomo` 表和 `meta mark … return` 都是这样查出来的。想看内核到底怎么处理，就在测试脚本里临时插一段探针（改 sysctl、读 `nft list table` 的计数、`nstat`），比推理可靠。
 

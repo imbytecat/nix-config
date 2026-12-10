@@ -126,6 +126,13 @@ let
         "MATCH,DIRECT"
       ];
     };
+    # 同样起不来，不过先拖上一阵才失败：这段时间订阅脚本停在「新配置换上了、结果还没出来」。
+    stalling = subscription {
+      rules = [
+        "DOMAIN,stall-then-fail.test,REJECT"
+        "MATCH,DIRECT"
+      ];
+    };
   };
 in
 {
@@ -166,9 +173,11 @@ in
         AccuracySec = "1s";
       };
 
-      # `mihomo -t` 查不出、运行时才暴露的坏配置：带这个标记的配置让服务起不来。
+      # `mihomo -t` 查不出、运行时才暴露的坏配置：带这两个标记之一的配置让服务起不来，其中一个先拖 10 秒。
       systemd.services.mihomo.serviceConfig.ExecStartPre = pkgs.writeShellScript "refuse-marked-config" ''
-        ! grep -q fail-at-runtime "$CREDENTIALS_DIRECTORY/config.yaml"
+        config="$CREDENTIALS_DIRECTORY/config.yaml"
+        if grep -q stall-then-fail "$config"; then sleep 10; fi
+        ! grep -q -e fail-at-runtime -e stall-then-fail "$config"
       '';
     };
 
@@ -396,8 +405,26 @@ in
         client.succeed(api("second"))
         expect(whoami(SITE), f"{GATEWAY} {SITE}")
 
-    with subtest("拉取失败后自己重试，直到拉到为止"):
+    with subtest("换到一半被打断，下一次运行接着出结果"):
+        publish("${subscriptions.stalling}")
+        swaps = logged("restarting mihomo")
+        gateway.succeed("systemctl start --no-block mihomo-subscribe.service")
+        gateway.wait_until_succeeds(
+            f"test $({JOURNAL} | grep -c 'restarting mihomo') -gt {swaps}", timeout=60
+        )
+        # 新配置已经换上，Mihomo 还没起来：这时候断电。
+        gateway.succeed("systemctl kill --signal=KILL mihomo-subscribe.service")
+        settled()
+        assert running_config().split()[1] != before.split()[1], "the interrupted run had already rolled back"
+        # 下一次运行先把盘上那份验完，这时订阅站连不上也一样。
         internet.succeed("rm /srv/sub.yaml")
+        gateway.fail("systemctl start mihomo-subscribe.service")
+        expect(running_config().split()[1], before.split()[1])
+        client.succeed(api("second"))
+        expect(whoami(SITE), f"{GATEWAY} {SITE}")
+
+    with subtest("拉取失败后自己重试，直到拉到为止"):
+        internet.succeed("rm -f /srv/sub.yaml")
         earlier = logged("Fetching subscription")
         gateway.fail("systemctl start mihomo-subscribe.service")
         # 失败后停在 failed，新的 start 请求随到随跑；重试由 timer 另排。
@@ -428,7 +455,7 @@ in
         settled()
         gateway.fail("systemctl is-failed mihomo-subscribe.service")
         # 先跑完的那一次按自己的结果收场，没有被接着排上的重启记成失败。
-        gateway.fail(f"{JOURNAL} | grep -q 'code=killed'")
+        gateway.fail(f"{JOURNAL} | grep -q 'status=15/TERM'")
 
     with subtest("env 缺变量时报错，现有配置不动"):
         put_env("SECRET=fifth")
