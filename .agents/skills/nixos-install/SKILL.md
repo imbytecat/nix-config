@@ -25,8 +25,6 @@ description: "本仓 NixOS 首装、重装与首次部署流程（just install�
 3. 安装环境内核比目标内核新就中止。
 4. 再跑 disko、install、reboot。
 
-该镜像去掉上游 `restore-remote-access.nix`、只复用它的 initrd 服务，因为该模块仍写着已移除的 `boot.initrd.systemd.enable`。
-
 ## 缓存
 
 `just install` 有意**不**传 substituters、keys 或 experimental-features。nixos-anywhere 默认 `machineSubstituters=y`，会读目标的 `nix.settings.{substituters,trusted-public-keys}` 并追加到安装器的 `~/.config/nix/nix.conf`，每次 nix 调用也都带 `--extra-experimental-features 'nix-command flakes'`（`src/nixos-anywhere.sh`）。手写缓存列表会与 `nix.settings` 悄悄漂移。只有 `--no-substitute-on-destination` / `--no-use-machine-substituters` 能关掉它，`--option` 不行。

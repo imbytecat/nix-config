@@ -37,21 +37,14 @@
         # 真正分区安装的环境：建 md 阵列的内核必须和目标一致。上游镜像跟最新内核
         # （installer.nix 引入 latest-zfs-kernel.nix），≥6.19 建的阵列带 logical_block_size，6.18 拒绝组装。
         kexec-installer =
-          let
-            images = inputs.nixos-images;
-            # 上游仍写着已移除的 boot.initrd.systemd.enable（scripted initrd 已删），只取它的 initrd 服务。
-            restoreAccess = "${images}/nix/restore-remote-access.nix";
-          in
           (inputs.nixpkgs.lib.nixosSystem {
             inherit system;
             modules = [
-              "${images}/nix/kexec-installer/module.nix"
-              "${images}/nix/noninteractive.nix"
+              "${inputs.nixos-images}/nix/kexec-installer/module.nix"
+              "${inputs.nixos-images}/nix/noninteractive.nix"
               (
                 { lib, pkgs, ... }:
                 {
-                  disabledModules = [ restoreAccess ];
-                  boot.initrd.systemd.services = (import restoreAccess).boot.initrd.systemd.services;
                   boot.kernelPackages = lib.mkForce pkgs.linuxPackages;
                 }
               )
