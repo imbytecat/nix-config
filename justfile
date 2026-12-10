@@ -151,10 +151,11 @@ show:
 history:
     nix profile history --profile /nix/var/nix/profiles/system
 
+# 系统 generation 归 root：不加 sudo 只回收无引用的 store 对象，旧 generation 一个也删不掉。
 [doc('GC：删除 7 天前的 generation 与未引用 store 对象')]
 [group('nix')]
 gc:
-    nix-collect-garbage --delete-older-than 7d
+    sudo nix-collect-garbage --delete-older-than 7d
 
 [doc('打开带 nixpkgs 的 nix repl')]
 [group('nix')]
