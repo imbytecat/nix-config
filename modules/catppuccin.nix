@@ -7,8 +7,7 @@ let
   };
 
   # 每台机器的主题都从求值时取来的源码本地构建，不用上游 cachix 里的成品：
-  # 网关只够得着官方缓存，而求值时取的源码会随 derivation 从发起部署的机器拷过去。
-  # 求值时下载得到的 store 路径与构建时下载的相同，主题内容不变。
+  # 网关只够得着官方缓存，而求值时取的源码会随 derivation 从发起部署的机器拷过去，主题内容不变。
   sources =
     { options, pkgs, ... }:
     let
@@ -26,10 +25,7 @@ let
               in
               src
               // {
-                outPath = builtins.fetchTarball {
-                  inherit (src) url;
-                  sha256 = src.outputHash;
-                };
+                outPath = import ./_source-at-eval.nix src;
               };
 
             # 主题构建要用的模板工具取 nixpkgs 的，官方缓存里有；上游自带的那份版本一领先就得现编 Rust。

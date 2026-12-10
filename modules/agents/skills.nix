@@ -1,8 +1,8 @@
 {
   aspects.homeManager.workstation =
     {
-      inputs,
       lib,
+      llmAgents,
       ...
     }:
 
@@ -13,7 +13,8 @@
           lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir)
         );
 
-      managedSkills = skillsIn "${inputs.agent-browser}/skills";
+      # skill 取自 PATH 里那个 agent-browser 的源码，说明和命令行是同一个版本。
+      managedSkills = skillsIn "${import ../_source-at-eval.nix llmAgents.agent-browser.src}/skills";
     in
     {
       # Codex、OMP、Pi 读这里。逐项链接，保留 ~/.agents/skills 可写供 CLI 安装其他 skill。

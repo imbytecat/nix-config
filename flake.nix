@@ -32,12 +32,6 @@
     # 不 follows nixpkgs，避免 cache.numtide.com miss。
     llm-agents.url = "github:numtide/llm-agents.nix";
 
-    # 只使用上游的 NixOS 服务模块，daemon 与桌面端继续取自 llm-agents。
-    paseo = {
-      url = "github:getpaseo/paseo/v0.17.3";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     models-dev = {
       url = "github:anomalyco/models.dev/dev";
       flake = false;
@@ -47,11 +41,6 @@
     wowtype = {
       url = "github:Gloridust/WowType/release";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    agent-browser = {
-      url = "github:vercel-labs/agent-browser";
-      flake = false;
     };
 
     home-manager = {
@@ -109,6 +98,7 @@
       url = "github:nix-community/nixos-anywhere";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.disko.follows = "disko";
+      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     # 只取 kexec 安装镜像的 NixOS 模块；镜像由本仓 nixpkgs 按目标机内核构建。

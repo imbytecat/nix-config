@@ -7,7 +7,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 ## 结构
 
-`codex.nix`、`claude-code.nix`、`omp.nix`、`pi.nix`、`paseo.nix` 把 catalog 映射到各客户端的原生配置。`skills.nix` 把 agent-browser 的 skill 逐项 link 到 `~/.agents/skills`（Codex、OMP、Pi 读这里），父目录保持可写，CLI 仍可装其他 skill；同一份再经 `programs.claude-code.skills` 装进 `~/.claude/skills`。Claude Code 不读 `~/.agents/skills`（2.1.337 实测），之前它的会话看不到 agent-browser，就自己装 Playwright 下载 Chrome。
+`codex.nix`、`claude-code.nix`、`omp.nix`、`pi.nix`、`paseo.nix` 把 catalog 映射到各客户端的原生配置。`skills.nix` 把 agent-browser 的 skill 逐项 link 到 `~/.agents/skills`（Codex、OMP、Pi 读这里）；skill 取自 llm-agents 打包的那份源码，说明和 PATH 里的命令行是同一个版本，父目录保持可写，CLI 仍可装其他 skill；同一份再经 `programs.claude-code.skills` 装进 `~/.claude/skills`。Claude Code 不读 `~/.agents/skills`（2.1.337 实测），之前它的会话看不到 agent-browser，就自己装 Playwright 下载 Chrome。
 
 不装常驻改写 agent 行为的插件。ponytail、caveman 已于 2026-12-07 移除：各客户端生效不一（Paseo 起的 Claude 会话里两者都没常驻），Codex 还要额外维护 hook 信任与缓存落盘。卡住时换思路用 Paseo 的 committee 或 advisor。
 
@@ -80,7 +80,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 ### Paseo（`paseo.nix`）
 
-- NixOS 使用 `inputs.paseo.nixosModules.paseo`，系统服务以工作站用户运行，直接读取 SOPS 模板。上游 `services.paseo.settings` 会在重启时覆盖可写配置，因此只用 HM 合并 `~/.paseo/config.json`。
+- NixOS 的服务模块取自 llm-agents 打包的那份 Paseo 源码（`nix/module.nix`，经 `modules/_source-at-eval.nix` 在求值时取得），和 daemon 是同一个版本；没有单独的 `paseo` flake input。系统服务以工作站用户运行，直接读取 SOPS 模板。上游 `services.paseo.settings` 会在重启时覆盖可写配置，因此只用 HM 合并 `~/.paseo/config.json`。
 - 工作站 daemon 在 provider snapshot 中为 Codex、Claude、OMP 指定新会话默认模式，供客户端、CLI、MCP 和定时任务共用。客户端保存的模式、显式选择和受限父会话沿用上游行为。Pi 没有权限模式。升级 Paseo 时核对 `_paseo-full-auto.patch`（默认模式与 Claude 复合命令放行），构建时由同名测试校验。
 - macOS 用 HM LaunchAgent 运行 llm-agents 的 `paseo-server`，cask 提供 GUI 和 CLI。两个桌面端均关闭 `manageBuiltInDaemon`，本机直连。devbox 支持 SSH 隧道和 relay：`services.paseo.relay.enable = true` 解除上游的 `--no-relay` 启动限制，实际开关由 Paseo 持久化。
 
