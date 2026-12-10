@@ -14,21 +14,20 @@ in
     boot.kernel.sysctl = {
       "net.ipv4.ip_forward" = 1;
 
-      # rp_filter 取 max(all, interface)；逐接口禁用见 networkd。
-      "net.ipv4.conf.all.rp_filter" = 0;
-      "net.ipv4.conf.default.rp_filter" = 0;
+      # 进出同一个网口的转发会让内核发 ICMP redirect，教客户端绕开网关直连下一跳。
+      # 生效值是 all 与接口值取或；写 default 会同步到没被单独改过的现有接口。
       "net.ipv4.conf.all.send_redirects" = 0;
       "net.ipv4.conf.default.send_redirects" = 0;
 
-      # 阻断 IPv6 转发，防止绕过代理。
+      # 只转发 IPv4。IPv6 转发关着时内核在到达 netfilter 之前就把包丢了，不需要再配规则。
       "net.ipv6.conf.all.forwarding" = 0;
       "net.ipv6.conf.default.forwarding" = 0;
 
       # 保留空闲长连接的 cwnd，避免突发流量重新慢启动。
-      "net.ipv4.tcp_slow_start_after_idle" = 0;
+      "net.ipv4.tcp_slow_start_after_idle" = lib.mkDefault 0;
 
-      "net.core.default_qdisc" = "fq";
-      "net.ipv4.tcp_congestion_control" = "bbr";
+      "net.core.default_qdisc" = lib.mkDefault "fq";
+      "net.ipv4.tcp_congestion_control" = lib.mkDefault "bbr";
     };
 
     networking.nftables = {
@@ -38,7 +37,6 @@ in
           chain prerouting {
             type filter hook prerouting priority mangle; policy accept;
 
-            meta mark ${toString routingMark} return
             ip daddr { 127.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } return
             fib daddr type { local, broadcast, multicast } return
             # DNS 留给 mihomo-dns dstnat；不依赖 TPROXY/NAT 的处理顺序。
@@ -49,34 +47,30 @@ in
           }
         }
 
-        # 仅劫持 IPv4 DNS；IPv6 由下方 forward reject。
+        # 只劫持 IPv4 DNS；IPv6 不转发。
         table ip mihomo-dns {
           chain prerouting {
             type nat hook prerouting priority dstnat; policy accept;
 
-            # 放行本机 stub，否则 fake-ip 会破坏网关自身解析。
-            iif lo return
+            # 只作用于转发进来的查询：本机发出的连接在 output 就定下了 NAT 绑定，回环进来时不再查这条链。
             meta l4proto { tcp, udp } th dport 53 counter redirect to :${toString dnsPort}
-          }
-        }
-
-        table ip6 mihomo {
-          chain forward {
-            type filter hook forward priority filter; policy accept;
-
-            # reject 让 Happy Eyeballs 立即回落 IPv4，避免 drop 等待 1–3 秒。
-            counter reject with icmpv6 type admin-prohibited
           }
         }
       '';
     };
 
-    networking.iproute2.enable = true;
-
     systemd.network.networks."99-tproxy" = {
       matchConfig.Name = "lo";
-      networkConfig.IPv4ReversePathFilter = "no";
       routingPolicyRules = [
+        {
+          # 标记只改从网络进来的包的路由，本机自己查路由（iif lo）时照常走主表。少了这条：
+          # src_valid_mark 开着时（Tailscale、wg-quick 会打开）反向路径检查也带着标记查，查进下面那张表，
+          # 被接管的包全被当成伪造源丢掉；本机发出的包碰巧带着同一个标记，也会被送回本机。
+          FirewallMark = routingMark;
+          IncomingInterface = "lo";
+          Table = "main";
+          Priority = 99;
+        }
         {
           FirewallMark = routingMark;
           Table = routingTable;

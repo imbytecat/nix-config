@@ -4,35 +4,33 @@
   config = lib.mkIf config.services.mihomo-gateway.enable {
     networking = {
       useNetworkd = true;
+      # 写不成 mkDefault：nixos-generate-config 生成的硬件配置里是 mkDefault true，同级两个值会冲突。
       useDHCP = false;
       # nftables 由 tproxy.nix 管理。
       firewall.enable = false;
     };
 
-    # 单臂网关；rp_filter 必须按接口关闭，sysctl default 不覆盖现有接口。
     systemd.network.networks."50-lan" = {
-      matchConfig.Name = "en* eth*";
-      networkConfig = {
-        DHCP = "yes";
-        IPv4ReversePathFilter = "no";
-      };
-      # 忽略 DHCP 明文 DNS，网关自身改用 DoT。
-      dhcpV4Config.UseDNS = false;
-      linkConfig.RequiredForOnline = "routable";
+      matchConfig.Name = lib.mkDefault "en* eth*";
+      networkConfig.DHCP = lib.mkDefault "yes";
+      # 不用网络下发的明文 DNS，网关自己只走下面 resolved 里配的 DoT。
+      dhcpV4Config.UseDNS = lib.mkDefault false;
+      dhcpV6Config.UseDNS = lib.mkDefault false;
+      ipv6AcceptRAConfig.UseDNS = lib.mkDefault false;
+      linkConfig.RequiredForOnline = lib.mkDefault "routable";
     };
 
     # 本机解析不能走 mihomo fake-ip，恢复路径也不能依赖 mihomo。
     services.resolved = {
       enable = true;
       settings.Resolve = {
-        DNS = "223.5.5.5#dns.alidns.com 120.53.53.53#dot.pub";
-        DNSOverTLS = "yes";
-        FallbackDNS = "";
-        DNSSEC = "no";
+        DNS = lib.mkDefault "223.5.5.5#dns.alidns.com 120.53.53.53#dot.pub";
+        DNSOverTLS = lib.mkDefault "yes";
+        FallbackDNS = lib.mkDefault "";
+        DNSSEC = lib.mkDefault "no";
         # 必须保留 stub；否则 glibc 绕过 resolved 直连上游。
         DNSStubListener = "yes";
       };
     };
-    environment.etc."resolv.conf".source = lib.mkForce "/run/systemd/resolve/stub-resolv.conf";
   };
 }
