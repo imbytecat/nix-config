@@ -22,7 +22,8 @@ let
 in
 {
   # _module 是准备单独公开的 NixOS 模块：只依赖 nixpkgs，不认识本仓的 inputs、specialArgs、overlay 和 aspect。
-  # 本仓怎么接它都写在这个文件：导出、挂到 gateway aspect 并启用。
+  # 本仓怎么接它都写在这个文件：导出、挂到 gateway aspect 并启用。订阅 env 由 scripts/gateway-env.sh 在部署时送达，
+  # 落点读的是这里启用后的 environmentFile。
   flake.nixosModules.mihomo-gateway = module;
 
   aspects.nixos.gateway = {

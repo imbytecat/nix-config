@@ -40,3 +40,5 @@ description: "本仓 NixOS 首装、重装与首次部署流程（just install�
 ## 解密身份
 
 安装器不携带 SOPS 解密身份。首装后先运行一次 `just deploy <host> <remote>`：`scripts/sops-key.sh` 从 host 配置读取 `sops.age.keyFile`，核对 SSH 主机身份和主机名，再把调用端 SSH 私钥派生的 age 身份写到目标机。重装后用同一把私钥重新部署即可。
+
+`mihomo-gateway` 没有解密身份，它的订阅 env 也在这一步送达：`scripts/gateway-env.sh` 在调用端解密 `secrets/gateway.env`，写到目标机的 `/etc/mihomo/env`。在此之前网关以直连的兜底配置运行。

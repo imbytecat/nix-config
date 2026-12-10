@@ -27,11 +27,15 @@ _guard host: (_valid host)
 _sops_key class host remote="":
     scripts/sops-key.sh {{ class }} {{ quote(host) }} {{ quote(remote) }}
 
-[doc('用本机 SSH 私钥编辑工作站密钥，保存后部署到需要更新的主机')]
+# 网关的订阅 env 在调用端解密后送到目标机；host 没启用网关模块时什么也不做。
+_gateway_env host remote:
+    scripts/gateway-env.sh {{ quote(host) }} {{ quote(remote) }}
+
+[doc('用本机 SSH 私钥编辑 secrets/ 下的密文（默认工作站密钥，网关订阅是 gateway.env），保存后部署到需要更新的主机')]
 [group('nix')]
-secrets:
+secrets file="workstation.yaml":
     # SOPS 用 200 表示关闭编辑器且内容没有变化。
-    nix develop -c sops edit secrets/workstation.yaml || { rc=$?; [ "$rc" -eq 200 ] || exit "$rc"; }
+    nix develop -c sops edit {{ quote("secrets/" + file) }} || { rc=$?; [ "$rc" -eq 200 ] || exit "$rc"; }
 
 [doc('构建 {{host}} 配置（不激活，产 result/）')]
 [group('build')]
@@ -102,7 +106,7 @@ deploy-boot host remote: (_rebuild "boot" host remote)
 
 # 同架构：本机构建后推送。
 [linux]
-_rebuild action host remote: (_valid host) (_valid_remote remote) (_sops_key "nixos" host remote)
+_rebuild action host remote: (_valid host) (_valid_remote remote) (_sops_key "nixos" host remote) (_gateway_env host remote)
     nixos-rebuild {{ action }} \
       --flake ".#{{ host }}" \
       --target-host "root@{{ remote }}" \
@@ -111,7 +115,7 @@ _rebuild action host remote: (_valid host) (_valid_remote remote) (_sops_key "ni
 
 # 跨架构让目标机 build，并跳过 macOS 无法执行的 Linux reexec。
 [macos]
-_rebuild action host remote: (_valid host) (_valid_remote remote) (_sops_key "nixos" host remote)
+_rebuild action host remote: (_valid host) (_valid_remote remote) (_sops_key "nixos" host remote) (_gateway_env host remote)
     nix run nixpkgs#nixos-rebuild -- {{ action }} \
       --flake ".#{{ host }}" \
       --target-host "root@{{ remote }}" \

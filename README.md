@@ -98,20 +98,22 @@ ssh-keygen -R <remote>
 
 - `awesome-pc`：单盘 UEFI + systemd-boot；磁盘默认使用 `hosts/awesome-pc/default.nix` 中的 by-id。
 - `homelab-server`：PVE QEMU VM，默认 `/dev/sda`；PVE 呈现其他设备时先改 host 内默认值。
-- `mihomo-gateway`：默认 `/dev/sda`，安装后必须补 `/etc/mihomo/env`。
+- `mihomo-gateway`：默认 `/dev/sda`；装完运行一次 `just deploy`，把订阅 env 送过去（见下）。
 - `ovh-ks-5`：两块 NVMe 全盘组成 RAID1；从 OVH Rescue 安装前确认以 UEFI 启动。
 - `awesome-devbox`：与 `ovh-ks-5` 同款两块 NVMe，但 root 是 RAID0（ESP、`/boot` 仍为 RAID1），且不做备份：坏任一块盘即重装并丢失数据。
 
 ### Mihomo 订阅
 
+订阅地址和 API 密钥放在 `secrets/gateway.env`：SOPS 加密的 dotenv，接收者与工作站密钥相同，只有 `CONFIG_URL` 和 `SECRET` 两行。
+
 ```bash
-ssh root@<gateway-ip> "cat > /etc/mihomo/env << 'EOF'
-CONFIG_URL=https://your-subscription-url
-SECRET=your-api-password
-EOF"
+just secrets gateway.env                   # 编辑并保存密文
+just deploy mihomo-gateway <gateway-ip>    # 在本机解密，内容有变化才写到网关的 /etc/mihomo/env
 ```
 
-文件变化会自动触发订阅拉取、净化、校验与 Mihomo 重启。
+网关上不放解密身份。文件变化会自动触发订阅拉取、净化、校验与 Mihomo 重启；新装的网关在第一次 `just deploy` 之前以直连的兜底配置运行。
+
+网关本身是 `modules/gateway/_module` 里一个只依赖 nixpkgs 的 NixOS 模块，本仓导出为 `nixosModules.mihomo-gateway`：别的配置导入后设 `services.mihomo-gateway.enable = true`，再提供同样两行的 env 文件即可。
 
 ### Paseo
 

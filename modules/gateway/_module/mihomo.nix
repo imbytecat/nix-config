@@ -242,9 +242,6 @@ in
     };
 
     systemd.tmpfiles.rules = [
-      "d /etc/mihomo 0750 root root -"
-      # 含订阅 URL 与 API secret。
-      "z ${envFile} 0600 root root -"
       "C ${configFile} 0600 root root - ${fallbackConfigYaml}"
     ];
 

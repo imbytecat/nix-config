@@ -208,7 +208,9 @@ root 根本不往 state dir 写东西，属主问题从根上消失。
 | `Restart=always` + `startLimitIntervalSec=0` | 网关是单点；systemd 默认 10 秒 5 次的限制会把崩溃循环的 Mihomo 永久停在 `failed` |
 | 不做 fail-open（不在 `ExecStopPost` 拆表） | 明文绕过 GFW 比显式断网更糟 |
 | `external-controller = 0.0.0.0:9090` | 单臂网关没有 WAN 口，通配地址就是 LAN；API 要 `SECRET`，桌面经 LAN 用 zashboard。审计常报，属有意决定，不要收窄到 loopback |
-| `/etc/mihomo/env` 在机器上手写 | 订阅 URL 与 API secret 不走 Nix、agenix、sops-nix 或 `op inject`+scp；曾被提议并明确否决 |
+| 订阅 env 的真值在 `secrets/gateway.env`，部署时由调用端解密后送达 | 2026-12-10 用户推翻了 2026-07-29「只在机器上手写」的决定：每次重装、每多一台网关都要重做一遍。`just deploy` 调 `scripts/gateway-env.sh`：在发起部署的机器上解密，核对两个变量齐全、目标主机名相符，内容有变化才改写 `environmentFile`，模块的 path unit 随后重新拉取订阅。模块不知道 SOPS，只读那个文件。在 `mihomo-gateway` 的 QEMU 虚拟机里验证过：新装后首推、内容不变、轮换密钥，以及缺变量、缺文件、主机名不符时的拒绝 |
+| 网关上不跑 sops-nix，也不放解密身份 | `sops-install-secrets` 不在 nixpkgs，官方缓存和 USTC 镜像都没有；从 Mac 部署时网关自己构建，要联网下载 Go 依赖来编译，过不了下面的重建自给性检查。照 `sops-key.sh` 的流程放上去的身份还能解开 `secrets/workstation.yaml`，而密文在公开仓库里；agenix 同样要在网关上留一把身份 |
+| 模块不创建 env 文件所在的目录，也不改它的权限 | 文件归放置它的一方：本仓是部署脚本（自己建目录、写成 0600），别人可能是 sops-nix 的 `/run/secrets`。模块用 tmpfiles 去动一个不归它管的路径，换个放法就会出错 |
 | 订阅脚本 `systemctl restart mihomo \|\| true` | 脚本开着 errexit，restart 失败会直接退出，下方回滚永远走不到 |
 | `wait_healthy` 轮询约 10 秒 | `RestartSec=5s` 时单次 `is-active` 可能撞上崩溃循环里的 `activating`，误判成功 |
 | `mihomo -t` 在独立临时目录跑 | 在 state dir 里以 root 校验会留下 root 所有的 geo/cache.db，`geo-auto-update` 随后失败 |
