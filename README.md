@@ -39,7 +39,7 @@ just update                        # 更新 flake 输入
 首次运行 flake 命令若提示忽略仓库 cache，添加 `--accept-flake-config`，或在
 `~/.config/nix/nix.conf` 写入：
 
-```nix
+```conf
 accept-flake-config = true
 ```
 

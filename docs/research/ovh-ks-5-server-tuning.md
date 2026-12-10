@@ -1,5 +1,7 @@
 # OVH KS-5 裸机服务器调优调研
 
+> 历史调研（2026-08-06）。「本仓当前有效配置」一节记录的是当时的状态；按本文结论落地的 BBR、fq 和 smartd 现在写在 [`hosts/ovh-ks-5/default.nix`](../../hosts/ovh-ks-5/default.nix)。
+
 > 范围：x86_64 NixOS server、双 NVMe RAID1/ext4、DHCP、Docker、root-only、zramSwap、默认 nixpkgs 内核；当前没有声明网络 sysctl。本文只给可由官方资料支持的最小动作，不给未经测量的“万能”数值。
 
 ## 结论先行
