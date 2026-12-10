@@ -63,10 +63,10 @@ yq -i '.tproxy-port = 7894 | .mixed-port = 7890' config.yaml
 **修复**: 通过 systemd-networkd 逐接口禁用：
 
 ```nix
-# modules/gateway/default.nix — 物理网卡
+# modules/gateway/_module/network.nix — 物理网卡
 systemd.network.networks."50-lan".networkConfig.IPv4ReversePathFilter = "no";
 
-# modules/gateway/tproxy.nix — loopback
+# modules/gateway/_module/tproxy.nix — loopback
 systemd.network.networks."99-tproxy" = {
   matchConfig.Name = "lo";
   networkConfig.IPv4ReversePathFilter = "no";
@@ -86,7 +86,7 @@ systemd.network.networks."99-tproxy" = {
 
 **根因**: NixOS 上游 `services.mihomo` 单元默认 `RestrictAddressFamilies="AF_INET AF_INET6"`。Go 的 `net/route.FetchRIB`（UDP DIRECT dialer 用来枚举路由/选接口）依赖 `socket(AF_NETLINK, ...)`。被 seccomp 挡掉后返回 `EAFNOSUPPORT`。TCP DIRECT 走 `net.Dial`，内核直接路由，不触发 netlink 枚举，所以不受影响。
 
-**修复**: 在 `modules/gateway/mihomo.nix` 的 `systemd.services.mihomo.serviceConfig` 里放开 AF_NETLINK：
+**修复**: 在 `modules/gateway/_module/mihomo.nix` 的 `systemd.services.mihomo.serviceConfig` 里放开 AF_NETLINK：
 
 ```nix
 RestrictAddressFamilies = lib.mkForce [
@@ -115,7 +115,7 @@ socket 并 `bind` 到**原始目标 addr:port** 来伪造回包源地址（客�
 `CAP_NET_BIND_SERVICE`，否则 `EACCES`。`IP_TRANSPARENT` 只需 CAP_NET_ADMIN/CAP_NET_RAW，
 所以非特权端口的 UDP 一切正常，掩盖了问题。
 
-**修复**: `modules/gateway/mihomo.nix` 里 mkForce 的 caps 必须两个都给：
+**修复**: `modules/gateway/_module/mihomo.nix` 里 mkForce 的 caps 必须两个都给：
 
 ```nix
 AmbientCapabilities = lib.mkForce [ "CAP_NET_ADMIN" "CAP_NET_BIND_SERVICE" ];
@@ -200,7 +200,9 @@ root 根本不往 state dir 写东西，属主问题从根上消失。
 | 订阅 sanitize 覆盖全部监听/API 字段 | 订阅是外部输入。`external-controller-unix`/`-pipe` 和 `external-doh-server` 都**不校验 secret**，能开监听或放权限的字段一律 del |
 | 换配置后校验 `is-active` 并回滚 `.bak` | `mihomo -t` 只查静态语法；端口占用、节点字段组合非法只在运行时暴露。无人值守必须能自己退回上一份 |
 | nft 关键规则常驻 `counter` | 本文排查流程第 2 步就要计数器，事后加要改规则、丢现场 |
-| 常量放 `_constants.nix` 纯 attrs | 只被 `mihomo.nix` 与 `tproxy.nix` 直接 import；没有真实需求前不做成 NixOS option |
+| `_module/` 是自足的 NixOS 模块 | 用户打算把它单独公开（2026-12-10）。只用 `config`、`lib`、`pkgs`，不认识本仓的 `inputs`、specialArgs、overlay 包、SOPS 和 aspect；本仓的接法（导出为 `nixosModules.mihomo-gateway`、挂到 `gateway` aspect 并启用）都在 `modules/gateway/default.nix`。`eval-gateway-module` 检查把它放进只有它的最小系统里求值：引入仓内依赖时本仓主机照样求值得过，只有这里会失败 |
+| 对外只有 `enable` 与 `environmentFile` | 使用者只需要提供订阅。端口、DNS 上游、网卡匹配、面板等都是固定策略，使用者想改就用 `lib.mkForce` 覆盖对应的标准 NixOS 选项；没有真实需求前不加 option，每多一个旋钮就多一种把网关配坏的办法 |
+| 常量放 `constants.nix` 纯 attrs | 只被 `mihomo.nix` 与 `tproxy.nix` 直接 import，`check-tproxy.py` 的流程也读它；理由同上，不做成 option |
 | `firewall.enable = false` | nftables 规则全部由 `tproxy.nix` 管理 |
 | TPROXY 规则排除 `th dport 53` | DNS 只交给 `mihomo-dns` 的 dstnat。不排除也能工作（mangle 先于 dstnat，NAT 改写胜出），但那是实现细节，不是约定 |
 | `Restart=always` + `startLimitIntervalSec=0` | 网关是单点；systemd 默认 10 秒 5 次的限制会把崩溃循环的 Mihomo 永久停在 `failed` |
@@ -236,7 +238,7 @@ nix shell nixpkgs#python3 nixpkgs#nftables nixpkgs#iproute2 nixpkgs#util-linux n
 nix eval --impure --json --expr '
   let f = builtins.getFlake (toString ./.); in {
     ruleset = f.nixosConfigurations.mihomo-gateway.config.networking.nftables.ruleset;
-    constants = import ./modules/gateway/_constants.nix;
+    constants = import ./modules/gateway/_module/constants.nix;
   }
 ' | sudo env "PATH=$PATH" unshare --net python3 .agents/skills/mihomo/check-tproxy.py
 ```
