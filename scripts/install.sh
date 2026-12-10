@@ -31,11 +31,19 @@ kexec="$(nix build --no-link --print-out-paths --eval-store auto --store "ssh-ng
 # shellcheck disable=SC2029 # store 路径在本机展开，tarball 的 glob 在目标机展开。
 ssh "${ssh_opts[@]}" "$target" "mkdir -p /root/kexec && tar -xzf $kexec/*.tar.gz -C /root/kexec && TMPDIR=/root/kexec setsid --wait /root/kexec/kexec/run"
 
-# 新环境是全新 initrd，没有 /root/kexec；看到它消失才算切换完成。
+# 新环境是全新 initrd，没有 /root/kexec；看到它消失才算切换完成。等不到就停在这里，后面是分区。
+switched=
 for _ in $(seq 60); do
   sleep 5
-  ssh "${ssh_opts[@]}" "$target" 'test ! -e /root/kexec' && break
+  if ssh "${ssh_opts[@]}" "$target" 'test ! -e /root/kexec'; then
+    switched=1
+    break
+  fi
 done
+[[ -n "$switched" ]] || {
+  echo "目标机 5 分钟内没有切进自建的安装环境" >&2
+  exit 1
+}
 
 got="$(ssh "${ssh_opts[@]}" "$target" uname -r)"
 want="$(nix eval --raw ".#nixosConfigurations.$host.config.boot.kernelPackages.kernel.modDirVersion")"
