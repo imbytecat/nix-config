@@ -30,22 +30,16 @@ sops_file=$(nix eval --raw "$config.sops.defaultSopsFile")
 # shellcheck disable=SC2016 # $1 与 $SOPS_AGE_KEY_CMD 在 devShell 里展开。
 identity=$(nix develop -c bash -ec 'sops decrypt "$1" >/dev/null; exec "$SOPS_AGE_KEY_CMD"' _ "$sops_file")
 
-# 目标端从 stdin 读两行：身份路径、身份。先写临时文件再 ln：已有文件不覆盖，内容相同视为成功。
-# 远程由 root 的登录 shell（zsh）解释，本机由 sh：只用两者行为一致的 POSIX 写法。
-# shellcheck disable=SC2016 # 变量在目标端展开。
-install_key='set -eu
-umask 077
-IFS= read -r key
-IFS= read -r identity
-case "$identity" in AGE-SECRET-KEY-1*) ;; *) exit 1 ;; esac
-dir=$(dirname "$key")
-mkdir -p "$dir"
-tmp=$(mktemp "$dir/.key.XXXXXX")
-trap "rm -f -- $tmp" EXIT
-printf "%s\n" "$identity" > "$tmp"
-ln "$tmp" "$key" || cmp -s "$tmp" "$key"'
+[[ "$identity" == AGE-SECRET-KEY-1* ]] || {
+  echo "refuse: SOPS_AGE_KEY_CMD did not print an age identity" >&2
+  exit 1
+}
+
+# 先读进变量：读不到就在这里停下，否则 ssh 会拿空命令起一个 shell，把 stdin 里的身份当命令执行。
+install=$(<scripts/secret-install.sh)
 if [[ -n "$remote" ]]; then
-  printf '%s\n' "$key" "$identity" | ssh -T -o StrictHostKeyChecking=yes "root@$remote" "$install_key"
+  run=(ssh -T -o StrictHostKeyChecking=yes "root@$remote" "$install")
 else
-  printf '%s\n' "$key" "$identity" | sudo sh -c "$install_key"
+  run=(sudo sh -c "$install")
 fi
+printf '%s\n' "$key" "$(printf '%s\n' "$identity" | cksum)" "$identity" | "${run[@]}"

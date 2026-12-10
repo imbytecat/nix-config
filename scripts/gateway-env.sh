@@ -18,7 +18,7 @@ dest=$(nix eval --raw ".#nixosConfigurations.$host.config" --apply \
   exit 1
 }
 
-# 连目标机之前先核对内容：缺一项就覆盖过去，网关会悄悄停止更新订阅。
+# 连目标机之前先核对内容：缺一项就送过去，网关上的订阅 unit 从此每次都报错，订阅不再更新。
 content=$(nix develop -c sops decrypt "$secret")
 for name in CONFIG_URL SECRET; do
   grep -q "^$name=." <<<"$content" || {
@@ -33,19 +33,8 @@ actual=$(ssh -T -o StrictHostKeyChecking=ask "root@$remote" hostname -s)
   exit 1
 }
 
-# 目标端从 stdin 读：第一行是落点，其余是内容。内容相同就不碰文件；不同则在同目录写好再改名，
-# 监视该路径的 path unit 只会看到完整的新文件，随后自动重新拉取订阅。
-# 由 root 的登录 shell（zsh）解释：只用它与 sh 行为一致的 POSIX 写法。
-# shellcheck disable=SC2016 # 变量在目标端展开。
-install_env='set -eu
-umask 077
-IFS= read -r dest
-dir=$(dirname "$dest")
-mkdir -p "$dir"
-tmp=$(mktemp "$dir/.env.XXXXXX")
-trap "rm -f -- $tmp" EXIT
-cat > "$tmp"
-if cmp -s "$tmp" "$dest"; then exit 0; fi
-mv -f "$tmp" "$dest"
-echo "$dest updated"'
-printf '%s\n' "$dest" "$content" | ssh -T -o StrictHostKeyChecking=yes "root@$remote" "$install_env"
+# 内容没变就不碰文件；变了则由 secret-install.sh 原子替换，监视该路径的 path unit 随后重新拉取订阅。
+# 先读进变量：读不到就在这里停下，否则 ssh 会拿空命令起一个 shell，把 stdin 里的秘密当命令执行。
+install=$(<scripts/secret-install.sh)
+printf '%s\n' "$dest" "$(printf '%s\n' "$content" | cksum)" "$content" |
+  ssh -T -o StrictHostKeyChecking=yes "root@$remote" "$install"

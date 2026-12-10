@@ -34,6 +34,24 @@ let
     };
 in
 {
+  perSystem =
+    { pkgs, ... }:
+    {
+      # scripts/secret-install.sh 远程由 root 的 zsh 解释，本机由 sudo sh：每种 shell 都要过同一组场景。
+      checks.secret-install =
+        pkgs.runCommand "check-secret-install"
+          {
+            nativeBuildInputs = [
+              pkgs.dash
+              pkgs.zsh
+            ];
+          }
+          ''
+            bash ${../scripts}/secret-install-test.sh zsh dash bash
+            touch $out
+          '';
+    };
+
   aspects.nixos.workstation =
     { username, ... }:
     {
