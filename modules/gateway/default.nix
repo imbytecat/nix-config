@@ -1,24 +1,7 @@
-{ config, inputs, ... }:
+{ inputs, ... }:
 
 let
   module = ./_module;
-
-  # 只有网关模块的最小系统：除了 toplevel 求值必需的机器事实，什么都不加。
-  standalone = inputs.nixpkgs.lib.nixosSystem {
-    system = "x86_64-linux";
-    modules = [
-      config.flake.nixosModules.mihomo-gateway
-      {
-        services.mihomo-gateway.enable = true;
-        boot.loader.grub.device = "nodev";
-        fileSystems."/" = {
-          device = "/dev/vda";
-          fsType = "ext4";
-        };
-        system.stateVersion = "26.05";
-      }
-    ];
-  };
 in
 {
   # _module 是准备单独公开的 NixOS 模块：只依赖 nixpkgs，不认识本仓的 inputs、specialArgs、overlay 和 aspect。
@@ -31,12 +14,13 @@ in
     services.mihomo-gateway.enable = true;
   };
 
+  # 模块自带的虚拟机测试，用不带本仓 overlay 的 nixpkgs 跑：节点上只有 NixOS 和这个模块，
+  # 模块一旦依赖仓内的东西，这里就求值不过。
   perSystem =
-    { pkgs, ... }:
+    { lib, system, ... }:
     {
-      # 给模块引入仓内依赖，本仓的主机照样求值得过，别人却用不了；所以放进最小系统里单独求值一次。
-      checks.eval-gateway-module = pkgs.runCommand "eval-gateway-module" { } ''
-        echo ${builtins.unsafeDiscardOutputDependency standalone.config.system.build.toplevel.drvPath} > $out
-      '';
+      checks = lib.optionalAttrs (system == "x86_64-linux") {
+        gateway = inputs.nixpkgs.legacyPackages.${system}.testers.runNixOSTest ./_module/test;
+      };
     };
 }

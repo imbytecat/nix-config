@@ -23,7 +23,7 @@ flake 目标、`hosts/<host>` 目录和 `networking.hostName` 必须同名。
 just switch <host>                 # 构建并激活本机；hostname 不匹配会拒绝
 just build <host>                  # 仅构建
 just diff <host>                   # 构建并对比当前系统
-just check                         # 格式、lint、全部 host eval
+just check                         # 格式、lint、全部 host eval；Linux 上还跑网关的虚拟机测试
 
 just deploy <host> <remote>        # 更新远程 NixOS
 just deploy-boot <host> <remote>   # 仅注册远程下次启动 generation
@@ -104,16 +104,18 @@ ssh-keygen -R <remote>
 
 ### Mihomo 订阅
 
-订阅地址和 API 密钥放在 `secrets/gateway.env`：SOPS 加密的 dotenv，接收者与工作站密钥相同，只有 `CONFIG_URL` 和 `SECRET` 两行。
+订阅地址和 API 密钥放在 `secrets/gateway.env`：SOPS 加密的 dotenv，接收者与工作站密钥相同，只有 `CONFIG_URL` 和 `SECRET` 两行，缺一不可。
 
 ```bash
 just secrets gateway.env                   # 编辑并保存密文
 just deploy mihomo-gateway <gateway-ip>    # 在本机解密，内容有变化才写到网关的 /etc/mihomo/env
 ```
 
-网关上不放解密身份。文件变化会自动触发订阅拉取、净化、校验与 Mihomo 重启；新装的网关在第一次 `just deploy` 之前以直连的兜底配置运行。
+网关上不放解密身份，所以只有 `just deploy` 和 `just deploy-boot` 会更新这个文件，两者都是立即送达。文件变化会自动触发订阅拉取、净化、校验与 Mihomo 重启：拉不到就每 5 分钟重试一次，新配置起不来就退回上一份。新装的网关在第一次 `just deploy` 之前以直连的兜底配置运行。
 
-网关本身是 `modules/gateway/_module` 里一个只依赖 nixpkgs 的 NixOS 模块，本仓导出为 `nixosModules.mihomo-gateway`：别的配置导入后设 `services.mihomo-gateway.enable = true`，再提供同样两行的 env 文件即可。
+订阅里只有节点、分组、规则和解析策略生效，监听、API、认证和本机网络一类的键一律忽略；一个节点都没有的内容（比如订阅站回的报错）不会生效。被忽略的键记在日志里：`journalctl -u mihomo-subscribe -o cat | grep Ignoring`。
+
+网关本身是 `modules/gateway/_module` 里一个只依赖 nixpkgs 的 NixOS 模块，本仓导出为 `nixosModules.mihomo-gateway`：别的配置导入后设 `services.mihomo-gateway.enable = true`，再提供同样两行的 env 文件即可。用法和前提写在 `modules/gateway/_module/default.nix` 的文件头；行为由三台虚拟机的测试把关（`nix build -L .#checks.x86_64-linux.gateway`，需要 KVM）。
 
 ### Paseo
 
