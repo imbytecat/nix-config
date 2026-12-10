@@ -68,10 +68,12 @@ eval:
       nix eval {{ no_ifd }} --raw ".#$configs" --apply 'cs: builtins.concatStringsSep "" (map (n: "${n} ${cs.${n}.config.system.build.toplevel.drvPath}\n") (builtins.attrNames cs))'
     done
 
-[doc('nix flake check：格式、lint、全部 host 的 eval')]
+# --all-systems：另一个平台的包、devShell 和检查也求值到 drvPath，构建的仍只有本平台的检查。
+# 在 Linux 上改坏只有 Mac 才有的输出，当场就报；不带它，每次都以一条 omitted systems 的警告收尾。
+[doc('nix flake check：格式、lint、全部 host 的 eval，两个平台的输出都求值')]
 [group('check')]
 check:
-    nix flake check --show-trace {{ no_ifd }}
+    nix flake check --all-systems --show-trace {{ no_ifd }}
 
 [doc('dry-run 看 {{host}} 配置会编译/下载什么（含 home-manager closure，仅本平台 host）')]
 [group('check')]
