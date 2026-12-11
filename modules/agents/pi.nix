@@ -86,6 +86,14 @@
         defaultThinkingLevel = aiCatalog.effortFor deepseek "max";
         enableInstallTelemetry = false;
       };
+
+      # Pi 不内置 web search；用 Exa 官方远程 MCP，key 与 OMP 共用会话 env 里的 EXA_API_KEY。
+      # 显式 tools 列表会替换 Exa 的默认集，故 search/fetch 也要写上；direct 让模型无需 codemode 即可调用。
+      piMcp.mcpServers.exa = {
+        url = "https://mcp.exa.ai/mcp?tools=web_search_exa,web_search_advanced_exa,web_fetch_exa";
+        headers.x-api-key = "\${EXA_API_KEY}";
+        exposure = "direct";
+      };
     in
     {
       home.packages = [ llmAgents.pi ];
@@ -96,6 +104,7 @@
       home.file = {
         ".pi/agent/models.json".source = jsonFormat.generate "pi-models.json" piModels;
         ".pi/agent/settings.json".source = jsonFormat.generate "pi-settings.json" piSettings;
+        ".pi/agent/mcp.json".source = jsonFormat.generate "pi-mcp.json" piMcp;
       };
     };
 }

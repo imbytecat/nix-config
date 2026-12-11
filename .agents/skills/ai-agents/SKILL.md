@@ -77,6 +77,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - 都用原生 provider ID 接网关，路由只覆盖 base URL 和凭据，provider 整体来自 `gatewayProviders.mkProviders`。OMP 的 Moonshot ID 是 `moonshot`，Pi 与 models.dev 用 `moonshotai`。
 - OMP 生成 `~/.omp/agent/{models,config}.yml`。`config.yml` 只读，所以关掉会写 `setupVersion` 的向导。
 - Pi 的 `enabledModels` 取自 catalog，apiKey 写成网关变量的 `$NAME` 插值，`enableInstallTelemetry = false`（不管更新检查），`PI_SKIP_VERSION_CHECK=1` 只放在 HM session 变量里。Pi 对不可用的默认档位会静默回退，`checks.pi-default` 在新会话里核对实际默认值。
+- 网络搜索两边都走 Exa，共用 SOPS `agents.env` 里的 `EXA_API_KEY`：OMP 用内置的 `webSearchOrder`；Pi 不内置搜索，用原生 MCP 接 Exa 官方远程 server（`~/.pi/agent/mcp.json`，`direct` 暴露）。不装 pi-web-access 等第三方扩展：没 key 时它们也是转发到同一个 Exa MCP。`mcp.json` 由 HM 只读管理，`/mcp` 里改暴露或启停会写失败，改 Nix。
 
 ### Paseo（`paseo.nix`）
 
