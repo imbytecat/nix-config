@@ -53,7 +53,7 @@ let
       haiku = model "anthropic" "claude-haiku-5-5";
     };
     openai = {
-      astra = model "openai" "gpt-6.2-astra";
+      astra = model "openai" "gpt-6.3-astra";
       sol = model "openai" "gpt-6.2-sol";
       terra = model "openai" "gpt-6.1-terra";
       luna = model "openai" "gpt-6-luna";
@@ -65,7 +65,7 @@ let
       canDisableThinking = false;
     };
     xai.grok = model "xai" "grok-4.7";
-    moonshotai.kimi = model "moonshotai" "kimi-k3";
+    moonshotai.kimi = model "moonshotai" "kimi-k3.1-pro";
   };
 
   models = builtins.foldl' (
