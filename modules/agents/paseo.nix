@@ -3,7 +3,7 @@ let
   # NixOS 服务模块取自 llm-agents 打包的那份源码，和 daemon 是同一个版本。源码不分平台，取哪个平台的包都一样。
   serviceModule = "${import ../_source-at-eval.nix inputs.llm-agents.packages.x86_64-linux.paseo.src}/nix/module.nix";
 
-  # 0.19.2 没有 daemon 级默认模式配置，Bypass 也不放行复合命令的删除检查。补丁改已打包的 JS，保留上游二进制缓存。
+  # 0.21.0 仍没有 daemon 级默认模式配置，Bypass 也仍不放行复合命令的删除检查（未打补丁时同名测试失败）。补丁改已打包的 JS，保留上游二进制缓存。
   paseoFor =
     pkgs:
     pkgs.applyPatches {
