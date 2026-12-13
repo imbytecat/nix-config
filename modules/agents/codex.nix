@@ -57,6 +57,7 @@ in
       configDir = ".codex";
       codexHome = "${config.home.homeDirectory}/${configDir}";
       managedConfig = config.home.file."${configDir}/config.toml".source;
+      defaultModel = aiCatalog.models.astra;
     in
     {
       programs.codex = {
@@ -67,18 +68,20 @@ in
           model_provider = "openai";
           openai_base_url = "${aiCatalog.gateway.endpoint}/v1";
           cli_auth_credentials_store = "file";
-          model = aiCatalog.models.sol.id;
+          model = defaultModel.id;
           forced_login_method = "api";
           check_for_update_on_startup = false;
 
-          model_reasoning_effort = aiCatalog.effortFor aiCatalog.models.sol "xhigh";
+          # AA 的 Codex 实测（2026-12-12）：6.3 Astra high 54 分与 xhigh 持平、成本低 36%，max 多 1 分、成本 2.9 倍；
+          # OpenAI 的 Terminal-Bench 4.1 曲线上 high 65.5% 也高于 xhigh 64.8%。
+          model_reasoning_effort = aiCatalog.effortFor defaultModel "high";
           model_reasoning_summary = "auto";
 
           approval_policy = "never";
           sandbox_mode = "danger-full-access";
 
-          model_context_window = aiCatalog.models.sol.context;
-          model_auto_compact_token_limit = aiCatalog.models.sol.context * 3 / 4;
+          model_context_window = defaultModel.context;
+          model_auto_compact_token_limit = defaultModel.context * 3 / 4;
 
           history.persistence = "none";
           analytics.enabled = false;
