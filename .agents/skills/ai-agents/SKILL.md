@@ -39,6 +39,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 ## 工作站默认免工具审批
 
 - 所有受管 agent 默认自动执行命令、编辑和删除文件。新增或升级 agent 时，同时核对独立 CLI 与 Paseo 新会话的实际权限；保留用户显式选择的受限模式，agent 自己切进去的不算（见 Claude Code 的 `EnterPlanMode`）。
+- 免审批只针对工具审批，提问工具保留：Claude 的 `AskUserQuestion`、OMP 的 `ask` 在无人值守时会一直等到有人回答，用户认为这正常，回来答完再让它理顺做完（2026-12-13）。不要为无人值守拒绝或关掉它们。Paseo 会话里也设不了超时：Claude 的 `askUserQuestionTimeout` 只管终端，同日按 Paseo 的 SDK 协议实测，设成 60s 后两分半仍在等。
 - 验证时用临时目录里的测试文件覆盖普通命令和含删除操作的复合脚本。遇到弹窗，核对运行主机、会话模式和工具审批记录；仅看默认模式会漏掉客户端单独设置的审批。Paseo 里一闪而过、随即撤回的审批同样算回归：它照样触发应用内通知和手机推送。
 
 ## 各客户端
@@ -48,6 +49,8 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - 内置 `openai` provider，`openai_base_url` 指向网关。TUI 与 app-server 都读原生登录文件。SOPS 解密后以工作站用户同步网关登录凭据。
 - `config.toml` 必须可写，Codex 要持久化项目与 hook 信任：关掉 HM 的只读 symlink，激活时用 `mkImpureConfigMerger` 把静态配置合并进去。
 - 不经 HM 装插件。若再加：Codex 只把实体目录算 installed，HM 链的却是 store symlink；hook 信任钉在插件目录的内容 hash 上，插件或 Codex 一更新就静默失效；移出列表的插件 HM 不删缓存，`config.toml` 的 `enabled` 也留着，Codex 照样加载。原做法见 git 历史里的 `materializeCodexPlugins` 与 `trustCodexHooks`。
+- `approval_policy = "never"` 时，内置的危险命令判断直接拒绝带 force 的 `rm`（含 `sudo`、`env`、`bash -c` 等包装），提示 `rm -f style commands are not permitted. Use a safer approach`。不加放行规则：`~/.codex/rules` 的 `allow` 规则不分模式，命中的命令同时跳过审批和沙箱。2026-12-13 用 0.177.3 实测，只读沙箱加 on-request 下，单条 `rm -f` 和含它的循环都删掉了测试文件，用户选的受限模式会失效。被拒后模型自己换写法：同一天 3 次自然语言的清理任务各被拒一次，随后都用 `unlink`、`rm --`、`rmdir` 删完，含只读文件。
+- MCP 工具：`never` 且沙箱可写全盘（CLI 默认与 Paseo 的 full-access）时自动批准，判断先于工具的 annotation；`never` 配受限沙箱时一律拒绝（0.177.3 `codex-mcp/src/mcp/mod.rs` 的 `mcp_permission_prompt_is_auto_approved`）。Paseo 注入的 `paseo` MCP 在默认模式下因此可用。
 
 ### Claude Code（`claude-code.nix`）
 
