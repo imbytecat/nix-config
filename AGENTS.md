@@ -6,8 +6,8 @@
 
   | Host | Platform | Composition in `modules/hosts.nix` |
   |------|----------|------------------------------------|
-  | `awesome-macbook-air` | aarch64-darwin | base, workstation, desktop |
-  | `awesome-pc` | x86_64-linux | base, workstation, desktop + systemd-boot, single-disk |
+  | `awesome-macbook-air` | aarch64-darwin | base, workstation, desktop + proxmark3 |
+  | `awesome-pc` | x86_64-linux | base, workstation, desktop + proxmark3, systemd-boot, single-disk |
   | `awesome-devbox` | x86_64-linux (headless) | base, workstation + grub-raid, root-ssh |
   | `homelab-server` | x86_64-linux (PVE VM) | base, server, root-ssh + qemu-guest, systemd-boot, single-disk |
   | `mihomo-gateway` | x86_64-linux (VM) | base, server, root-ssh + gateway, qemu-guest, systemd-boot, single-disk |

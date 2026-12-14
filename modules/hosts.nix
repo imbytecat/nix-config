@@ -65,7 +65,10 @@ let
 in
 {
   flake.darwinConfigurations = {
-    awesome-macbook-air = darwin "awesome-macbook-air" "aarch64-darwin" [ aspects.darwin.desktop ];
+    awesome-macbook-air = darwin "awesome-macbook-air" "aarch64-darwin" [
+      aspects.darwin.desktop
+      aspects.darwin.proxmark3
+    ];
   };
 
   flake.nixosConfigurations = {
@@ -76,6 +79,7 @@ in
 
     awesome-pc = workstation "awesome-pc" "x86_64-linux" [
       aspects.nixos.desktop
+      aspects.nixos.proxmark3
       aspects.nixos.systemd-boot
       aspects.nixos.single-disk
     ];

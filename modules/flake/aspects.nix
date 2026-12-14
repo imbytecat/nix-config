@@ -10,6 +10,7 @@ let
       "desktop"
       "server"
       "gateway"
+      "proxmark3"
       "root-ssh"
       "qemu-guest"
       "grub-raid"
@@ -20,6 +21,7 @@ let
       "base"
       "workstation"
       "desktop"
+      "proxmark3"
     ];
     # base 跟着登录用户走（工作站的账户、服务器的 root），由 modules/home.nix 绑定。
     homeManager = [
