@@ -84,12 +84,6 @@ in
       aspects.nixos.single-disk
     ];
 
-    homelab-server = server "homelab-server" [
-      aspects.nixos.qemu-guest
-      aspects.nixos.systemd-boot
-      aspects.nixos.single-disk
-    ];
-
     mihomo-gateway = server "mihomo-gateway" [
       aspects.nixos.gateway
       aspects.nixos.qemu-guest

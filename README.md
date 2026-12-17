@@ -6,8 +6,7 @@
 
 | Host | 用途 | 平台 |
 |------|------|------|
-| `awesome-pc` | 主力 Plasma 桌面 | x86_64-linux |
-| `homelab-server` | root-only Docker VM（Proxmox VE） | x86_64-linux |
+| `awesome-pc` | 家用图形开发工作站（Plasma） | x86_64-linux |
 | `awesome-macbook-air` | 移动与 Apple 平台构建 | aarch64-darwin |
 | `mihomo-gateway` | 单臂透明代理网关 | x86_64-linux |
 | `ovh-ks-5` | root-only Docker 服务器 | x86_64-linux |
@@ -100,7 +99,6 @@ ssh-keygen -R <remote>
 关键机器差异：
 
 - `awesome-pc`：单盘 UEFI + systemd-boot；磁盘默认使用 `hosts/awesome-pc/default.nix` 中的 by-id。
-- `homelab-server`：PVE QEMU VM，默认 `/dev/sda`；PVE 呈现其他设备时先改 host 内默认值。
 - `mihomo-gateway`：默认 `/dev/sda`；装完运行一次 `just deploy`，把订阅 env 送过去（见下）。
 - `ovh-ks-5`：两块 NVMe 全盘组成 RAID1；从 OVH Rescue 安装前确认以 UEFI 启动。
 - `awesome-devbox`：与 `ovh-ks-5` 同款两块 NVMe，但 root 是 RAID0（ESP、`/boot` 仍为 RAID1），且不做备份：坏任一块盘即重装并丢失数据。

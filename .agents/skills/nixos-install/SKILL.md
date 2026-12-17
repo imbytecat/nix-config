@@ -31,7 +31,7 @@ description: "本仓 NixOS 首装、重装与首次部署流程（just install�
 
 ## 磁盘布局
 
-- `single-disk` adapter（`modules/nixos/single-disk.nix`）：GPT，ESP 挂 `/boot` 配合 systemd-boot，默认 512M，其余为 ext4 根分区。host 设 `disko.devices.disk.main.device`：`awesome-pc` 用 by-id 并把 ESP 设为 1G；`homelab-server` 与 `mihomo-gateway` 默认 `/dev/sda`，PVE 或目标机呈现其他设备时，首装前改 host 里的默认值。
+- `single-disk` adapter（`modules/nixos/single-disk.nix`）：GPT，ESP 挂 `/boot` 配合 systemd-boot，默认 512M，其余为 ext4 根分区。host 设 `disko.devices.disk.main.device`：`awesome-pc` 用 by-id 并把 ESP 设为 1G；`mihomo-gateway` 默认 `/dev/sda`，目标机呈现其他设备时，首装前改 host 里的默认值。
 - `grub-raid` adapter（`modules/nixos/grub-raid.nix`）：OVH 双 NVMe（`/dev/nvme{0,1}n1`）。ESP RAID1（vfat 512M，md metadata 1.0，挂 `/boot/efi`），`/boot` RAID1（ext4 2G，metadata 1.2），root md（默认 RAID1，metadata 1.2），GRUB hybrid/removable 引导。`awesome-devbox` 把 root 改为 RAID0 且不做备份：坏任一块盘即重装并丢数据。
 - 布局只在首装时执行，但同时决定 `fileSystems`。改布局或移动布局代码后，对比各 host 的 `config.system.build.diskoScript.drvPath`。
 
