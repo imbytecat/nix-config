@@ -17,9 +17,21 @@
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # 从默认 0xfff7bfff 仅清除 GFXOFF 位 0x8000，绕过 Navi 33 熄屏功耗异常（drm/amd#3549）。
-  boot.kernelParams = [ "amdgpu.ppfeaturemask=0xfff73fff" ];
+  boot.kernelParams = [
+    "amdgpu.ppfeaturemask=0xfff73fff"
+    "consoleblank=0"
+  ];
 
-  services.xserver.videoDrivers = [ "amdgpu" ];
+  # Xorg 自带的空白屏计时器独立于 DPMS，登录前的 LightDM 也用这组设置。
+  services.xserver = {
+    videoDrivers = [ "amdgpu" ];
+    serverFlagsSection = ''
+      Option "BlankTime" "0"
+      Option "StandbyTime" "0"
+      Option "SuspendTime" "0"
+      Option "OffTime" "0"
+    '';
+  };
   hardware.enableRedistributableFirmware = true;
   hardware.amdgpu.initrd.enable = true;
 
@@ -32,16 +44,9 @@
     AllowSuspendThenHibernate = false;
   };
 
-  # Xfce 的 DPMS 时间单位是分钟。只熄屏，不让长时间运行的开发任务随桌面休眠。
+  # 登录后 Xfce 会重新设置 Xorg 的 DPMS。
   home-manager.users.${username}.xfconf.settings.xfce4-power-manager = {
-    "xfce4-power-manager/dpms-on-ac-sleep" = {
-      type = "uint";
-      value = 0;
-    };
-    "xfce4-power-manager/dpms-on-ac-off" = {
-      type = "uint";
-      value = 10;
-    };
+    "xfce4-power-manager/dpms-enabled" = false;
     "xfce4-power-manager/inactivity-on-ac" = {
       type = "uint";
       value = 0;

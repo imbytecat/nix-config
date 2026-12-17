@@ -44,7 +44,7 @@ accept-flake-config = true
 
 ### 家用开发机
 
-`home-dev` 通过 LightDM 登录 Xfce，使用 X11。保留终端、文件管理器、中文输入和 Android 模拟器的图形运行库。接电空闲 10 分钟后关闭显示器，主机不休眠。
+`home-dev` 通过 LightDM 登录 Xfce，使用 X11。保留终端、文件管理器、中文输入和 Android 模拟器的图形运行库。控制台、登录界面和 Xfce 桌面空闲时均不自动熄屏，主机不挂起、不休眠。
 
 SSH 和 Paseo 启动的任务不依赖图形登录。要操作桌面，先以 `imbytecat` 登录 Xfce，在同一用户的命令中指定该会话的 `DISPLAY`。例如，桌面终端中 `echo "$DISPLAY"` 输出 `:0` 时，可在 SSH 中运行：
 
