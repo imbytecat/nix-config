@@ -72,16 +72,16 @@ in
   };
 
   flake.nixosConfigurations = {
-    awesome-devbox = workstation "awesome-devbox" "x86_64-linux" [
-      aspects.nixos.grub-raid
-      aspects.nixos.root-ssh
-    ];
-
-    awesome-pc = workstation "awesome-pc" "x86_64-linux" [
+    home-dev = workstation "home-dev" "x86_64-linux" [
       aspects.nixos.desktop
       aspects.nixos.proxmark3
       aspects.nixos.systemd-boot
       aspects.nixos.single-disk
+    ];
+
+    ovh-dev = workstation "ovh-dev" "x86_64-linux" [
+      aspects.nixos.grub-raid
+      aspects.nixos.root-ssh
     ];
 
     mihomo-gateway = server "mihomo-gateway" [

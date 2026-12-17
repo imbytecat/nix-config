@@ -52,7 +52,7 @@ journalctl -u mihomo-subscribe -o cat | grep 'Ignoring subscription keys'
 
 谁会打开它：
 
-- Tailscale：netfilter 开着（默认）时固定写 1，见 1.104.7 的 `wgengine/router/osrouter/router_linux.go`；devbox 上实测就是 1。
+- Tailscale：netfilter 开着（默认）时固定写 1，见 1.104.7 的 `wgengine/router/osrouter/router_linux.go`；`ovh-dev` 上实测就是 1。
 - wg-quick：配置里有默认路由时（`wg-quick` 脚本的 `add_default`）。
 
 **修复**: `tproxy.nix` 在 100 号表的规则前加了一条 `fwmark 0x1a0a iif lo lookup main`（优先级 99）。源地址校验和本机发出的包查路由时 iif 都是 lo，于是走主表；只有真从网口进来、带着标记的包才落到 100 号表。

@@ -13,9 +13,9 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 浏览器自动化只用 agent-browser，复用登录态用它的 `--profile <目录>` 或 `--auto-connect`。Linux 上 wrapper 固定用 nixpkgs Chromium，macOS 上它找到 Homebrew 装的 Chromium.app；`AGENT_BROWSER_NO_VERSION_CHECK=1` 关掉启动时的 CVE 版本检查，原因写在 `agents/default.nix`。项目自带 Playwright 等工具下载的 Chrome 和截图字体见 AGENTS.md 的 `dev/browser.nix`。以下工具 2026-12-07 评估后暂不装：
 
-- Rex：闭源的终端多路复用器，Linux 只有服务端，桌面客户端还在开发。用户更习惯 Paseo，devbox 上常驻的终端会话 Paseo daemon 也能开。出了 Linux 客户端再看，官方 Nix flake 现成。
-- ego lite：闭源浏览器（仓库里 MIT 的只是 skill），只有 macOS 和 Windows 版，devbox 用不了。复用登录态 agent-browser 已经能做；它的卖点是把 Chrome 登录态整个共享给 agent，而这里的 agent 都免审批。
-- Cua：面向 GUI 操作和整机沙箱，headless 的 devbox 用不上。CLI、Driver 和 Spaces 只能用官方脚本或 DMG 安装（homebrew-core 只有 `lume`）。要 agent 测桌面应用或需要一次性整机沙箱时再看。
+- Rex：闭源的终端多路复用器，Linux 只有服务端，桌面客户端还在开发。用户更习惯 Paseo，`ovh-dev` 上常驻的终端会话 Paseo daemon 也能开。出了 Linux 客户端再看，官方 Nix flake 现成。
+- ego lite：闭源浏览器（仓库里 MIT 的只是 skill），只有 macOS 和 Windows 版，`ovh-dev` 用不了。复用登录态 agent-browser 已经能做；它的卖点是把 Chrome 登录态整个共享给 agent，而这里的 agent 都免审批。
+- Cua：面向 GUI 操作和整机沙箱，headless 的 `ovh-dev` 用不上。CLI、Driver 和 Spaces 只能用官方脚本或 DMG 安装（homebrew-core 只有 `lume`）。要 agent 测桌面应用或需要一次性整机沙箱时再看。
 
 记忆功能全关，默认已关的也显式写明：Claude Code 的 `autoMemoryEnabled`/`autoDreamEnabled`，Codex 的 `features.memories`，OMP 的 `memory.backend`/`autolearn.enabled`。Pi 和 Paseo 没有记忆功能。新增或升级 agent 时同样检查。
 
@@ -57,8 +57,8 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - 用户级 `permissions.defaultMode = "bypassPermissions"` 覆盖独立 CLI；`enableAllProjectMcpServers` 单独批准项目 `.mcp.json`。首次进入新仓库的交互式工作区信任独立于工具审批。
 - `dangerousRemoval` 在 bypass 下仍会请求审批。官方豁免变量 `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS` 只读启动环境，遇到 SDK 的 `canUseTool`（Paseo）或任何 `PermissionRequest` hook 即失效，不要与 hook 叠加。用户级 `PermissionRequest` hook 按事件中的当前模式判断，仅在 `bypassPermissions` 自动批准 `Bash` 和 `Monitor` 的命令请求，包括删除主目录；切换受限模式后即恢复原审批。提问和退出计划模式走各自的交互。
 - hook 的输入不含触发原因，所以 bypass 下命中显式 `ask` 规则的 Bash/Monitor 命令也会自动执行，其他仓库 `.claude/settings.json` 里的规则同样如此。要逐条确认就切 Always Ask，必须禁止的命令用 `deny`。
-- `permissions.deny = [ "EnterPlanMode" ]`：Claude 会在 bypass 下自行进入计划模式，免审批；之后 hook 与 Paseo 补丁都只认 bypass，WebSearch、子 agent 的非只读命令逐条弹审批，`ExitPlanMode` 还要人批准计划（2026-12-08 devbox 的 Paseo 会话 4 分钟弹了 6 张审批卡片）。被拒的工具不会进入模型的工具列表，子 agent 同样拿不到。用户手动选的计划模式不受影响，限制照旧。
-- Paseo 的 `canUseTool` 与 hook 并行，谁先回答算谁。上游 Bypass 只放行 Claude 自身检查；无法分析的多行 `bash -c` 后接管道等复合命令报 `subcommandResults`，会先发审批卡片和推送再被 hook 撤回（没有 hook 时一直等人，devbox 曾因此卡住 52 分钟）。`_paseo-full-auto.patch` 让 Paseo 在发出审批前直接放行它。
+- `permissions.deny = [ "EnterPlanMode" ]`：Claude 会在 bypass 下自行进入计划模式，免审批；之后 hook 与 Paseo 补丁都只认 bypass，WebSearch、子 agent 的非只读命令逐条弹审批，`ExitPlanMode` 还要人批准计划（2026-12-08 `ovh-dev` 的 Paseo 会话 4 分钟弹了 6 张审批卡片）。被拒的工具不会进入模型的工具列表，子 agent 同样拿不到。用户手动选的计划模式不受影响，限制照旧。
+- Paseo 的 `canUseTool` 与 hook 并行，谁先回答算谁。上游 Bypass 只放行 Claude 自身检查；无法分析的多行 `bash -c` 后接管道等复合命令报 `subcommandResults`，会先发审批卡片和推送再被 hook 撤回（没有 hook 时一直等人，`ovh-dev` 曾因此卡住 52 分钟）。`_paseo-full-auto.patch` 让 Paseo 在发出审批前直接放行它。
 - 回归用例：在临时目录创建 `permission-probe`，分别让 Claude 执行下面两条。CLI 与 Paseo 都应在无人确认时删掉测试文件，Paseo 不应发出审批；切到 `default` 并拒绝后文件应保留。第一条报 `safetyCheck`，上游 Paseo 本就放行，只能验 CLI；第二条报 `subcommandResults`，验 Paseo 补丁（改成单行就不再触发审批）。用回环模拟模型固定 tool_use，比让真实模型执行更稳。
 
   ```sh
@@ -86,7 +86,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 - NixOS 的服务模块取自 llm-agents 打包的那份 Paseo 源码（`nix/module.nix`，经 `modules/_source-at-eval.nix` 在求值时取得），和 daemon 是同一个版本；没有单独的 `paseo` flake input。系统服务以工作站用户运行，直接读取 SOPS 模板。上游 `services.paseo.settings` 会在重启时覆盖可写配置，因此只用 HM 合并 `~/.paseo/config.json`。
 - 工作站 daemon 在 provider snapshot 中为 Codex、Claude、OMP 指定新会话默认模式，供客户端、CLI、MCP 和定时任务共用。客户端保存的模式、显式选择和受限父会话沿用上游行为。Pi 没有权限模式。升级 Paseo 时核对 `_paseo-full-auto.patch`（默认模式与 Claude 复合命令放行），构建时由同名测试校验。
-- macOS 用 HM LaunchAgent 运行 llm-agents 的 `paseo-server`，cask 提供 GUI 和 CLI。两个桌面端均关闭 `manageBuiltInDaemon`，本机直连。devbox 支持 SSH 隧道和 relay：`services.paseo.relay.enable = true` 解除上游的 `--no-relay` 启动限制，实际开关由 Paseo 持久化。
+- macOS 用 HM LaunchAgent 运行 llm-agents 的 `paseo-server`，cask 提供 GUI 和 CLI。两个桌面端均关闭 `manageBuiltInDaemon`，本机直连。`ovh-dev` 支持 SSH 隧道和 relay：`services.paseo.relay.enable = true` 解除上游的 `--no-relay` 启动限制，实际开关由 Paseo 持久化。
 
 ## 遥测
 

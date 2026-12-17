@@ -6,15 +6,15 @@
 
 | Host | 用途 | 平台 |
 |------|------|------|
-| `awesome-pc` | 家用图形开发工作站（Plasma） | x86_64-linux |
+| `home-dev` | 家用图形开发工作站（Plasma） | x86_64-linux |
+| `ovh-dev` | OVH 无头开发工作站，Paseo 支持 SSH 和 relay | x86_64-linux |
 | `awesome-macbook-air` | 移动与 Apple 平台构建 | aarch64-darwin |
 | `mihomo-gateway` | 单臂透明代理网关 | x86_64-linux |
 | `ovh-ks-5` | root-only Docker 服务器 | x86_64-linux |
-| `awesome-devbox` | 无头工作站，Paseo 支持 SSH 和 relay | x86_64-linux |
 
-flake 目标、`hosts/<host>` 目录和 `networking.hostName` 必须同名。
+两台 Linux 开发机按 `<地点>-dev` 命名。Windows 日用机在本仓管理范围之外。flake 目标、`hosts/<host>` 目录和 `networking.hostName` 必须同名。
 
-每台主机的登录用户共用同一套 shell 环境（zsh、提示符、编辑器、常用 CLI）：工作站是 `imbytecat`，业务服务器和网关是 root；NixOS 工作站的 root 也是同一套，`sudo -i` 进去不会换一个环境。`workstation` 再给 Mac、PC 和 `awesome-devbox` 加上 `imbytecat` 账号、开发工具链和 agent；Mac 和 PC 叠加 `desktop`，安装图形应用和桌面集成。业务服务器和网关使用 root-only 的 `server` 基线。
+每台主机的登录用户共用同一套 shell 环境（zsh、提示符、编辑器、常用 CLI）：工作站是 `imbytecat`，业务服务器和网关是 root；NixOS 工作站的 root 也是同一套，`sudo -i` 进去不会换一个环境。`workstation` 再给 Mac、`home-dev` 和 `ovh-dev` 加上 `imbytecat` 账号、开发工具链和 agent；Mac 和 `home-dev` 叠加 `desktop`，安装图形应用和桌面集成。业务服务器和网关使用 root-only 的 `server` 基线。
 
 ## 日常使用
 
@@ -44,7 +44,7 @@ accept-flake-config = true
 
 ### 中文输入
 
-`awesome-pc` 使用 Fcitx5 + [WowType](https://github.com/Gloridust/WowType) 小鹤双拼；单击 CapsLock 切换中英，`nihc` 输入“你好”。
+`home-dev` 使用 Fcitx5 + [WowType](https://github.com/Gloridust/WowType) 小鹤双拼；单击 CapsLock 切换中英，`nihc` 输入“你好”。
 配置在 `modules/desktop/input-method.nix`。`~/.config/fcitx5/conf/wowtype.conf` 由 Nix 强制接管：
 设置界面里的改动会在下次 switch 时被覆盖，长期设置写进该模块；自定义词在 `~/.local/share/wowtype/custom.tsv`，不受影响。
 词库用万象拼音，配置里只有路径，词库包不归 Nix 管：新装或重装后在「WowType 设置 → 输入 → 词库」里选一次「万象拼音」（约 20 MB），
@@ -55,11 +55,11 @@ switch 不会重启 fcitx5，插件升级后重新登录生效；KDE Wayland 下
 
 ### 显卡熄屏功耗
 
-`awesome-pc` 在 `hosts/awesome-pc/default.nix` 通过 `amdgpu.ppfeaturemask=0xfff73fff`
+`home-dev` 在 `hosts/home-dev/default.nix` 通过 `amdgpu.ppfeaturemask=0xfff73fff`
 关闭 GFXOFF，绕过 [Navi 33 空闲高功耗问题](https://gitlab.freedesktop.org/drm/amd/-/issues/3549)。
 掩码由当前默认值 `0xfff7bfff` 仅清除 `0x8000` 得到，不启用其他特性。
 这是牺牲深度省电的临时规避：本机熄屏实测由约 130W 降至 26–28W，仍可能正常温控启停风扇。
-`just switch awesome-pc` 后须重启使启动参数生效；上游修复后移除此参数并重启恢复默认。
+`just switch home-dev` 后须重启使启动参数生效；上游修复后移除此参数并重启恢复默认。
 
 ## 安装与恢复
 
@@ -98,10 +98,10 @@ ssh-keygen -R <remote>
 
 关键机器差异：
 
-- `awesome-pc`：单盘 UEFI + systemd-boot；磁盘默认使用 `hosts/awesome-pc/default.nix` 中的 by-id。
+- `home-dev`：单盘 UEFI + systemd-boot；磁盘默认使用 `hosts/home-dev/default.nix` 中的 by-id。
 - `mihomo-gateway`：默认 `/dev/sda`；装完运行一次 `just deploy`，把订阅 env 送过去（见下）。
 - `ovh-ks-5`：两块 NVMe 全盘组成 RAID1；从 OVH Rescue 安装前确认以 UEFI 启动。
-- `awesome-devbox`：与 `ovh-ks-5` 同款两块 NVMe，但 root 是 RAID0（ESP、`/boot` 仍为 RAID1），且不做备份：坏任一块盘即重装并丢失数据。
+- `ovh-dev`：与 `ovh-ks-5` 同款两块 NVMe，但 root 是 RAID0（ESP、`/boot` 仍为 RAID1），且不做备份：坏任一块盘即重装并丢失数据。
 
 ### Mihomo 订阅
 
@@ -120,11 +120,11 @@ just deploy mihomo-gateway <gateway-ip>    # 在本机解密，内容有变化�
 
 ### Paseo
 
-三台工作站都在后台运行 Paseo，监听 `127.0.0.1:6767`。PC 和 devbox 开机时由 `paseo.service` 启动，Mac 在用户登录时由 launchd 启动。关闭 GUI 后会话继续运行，可用 `paseo daemon status` 查看状态。
+三台工作站都在后台运行 Paseo，监听 `127.0.0.1:6767`。两台 Linux 开发机开机时由 `paseo.service` 启动，Mac 在用户登录时由 launchd 启动。关闭 GUI 后会话继续运行，可用 `paseo daemon status` 查看状态。
 
-devbox 支持官方 relay。运行 `ssh -t awesome-devbox 'paseo daemon pair --relay'`，用手机上的 Paseo 扫码，或在客户端打开配对链接。配对设置跨重启和 `switch` 保留。Mac 和 PC 默认关闭 relay。
+`ovh-dev` 支持官方 relay。运行 `ssh -t ovh-dev 'paseo daemon pair --relay'`，用手机上的 Paseo 扫码，或在客户端打开配对链接。配对设置跨重启和 `switch` 保留。Mac 和 `home-dev` 默认关闭 relay。
 
-在 Mac 或 PC 的 Paseo 桌面端打开 **Settings → Add host**。连本机选 **Direct connection**，填 `127.0.0.1:6767`；连 devbox 选 **Remote SSH**，填 `ssh://imbytecat@awesome-devbox`。Linux 桌面包首次启动会从 Google 下载 React DevTools，下载完成后才显示窗口。
+在 Paseo 桌面端打开 **Settings → Add host**。连本机选 **Direct connection**，填 `127.0.0.1:6767`；连 `ovh-dev` 选 **Remote SSH**，填 `ssh://imbytecat@ovh-dev`。Linux 桌面包首次启动会从 Google 下载 React DevTools，下载完成后才显示窗口。
 
 ### OVH 备份与灾难恢复
 
@@ -167,15 +167,15 @@ RAID1 不是备份；restic 仓库必须位于异地。
 
 ## Agent 密钥
 
-Mac、PC 和 `awesome-devbox` 共用 `secrets/workstation.yaml` 的一个 SOPS 接收者，由日常登录的 Ed25519 私钥派生。持有对应私钥的机器可编辑。三台日用机都把 `agents.env`、`workstation.env` 和 Tea 配置交给 `imbytecat`。两个 env 块保持 shell 和 systemd 均可读取的 dotenv 格式。
+Mac、`home-dev` 和 `ovh-dev` 共用 `secrets/workstation.yaml` 的一个 SOPS 接收者，由日常登录的 Ed25519 私钥派生。持有对应私钥的机器可编辑。三台工作站都把 `agents.env`、`workstation.env` 和 Tea 配置交给 `imbytecat`。两个 env 块保持 shell 和 systemd 均可读取的 dotenv 格式。
 
 ```sh
 just secrets                         # 编辑并保存密文
-just switch awesome-macbook-air      # 在 Mac 上激活；PC 上换成 awesome-pc
-just deploy awesome-devbox <remote>    # 从 Mac 或 PC 更新无头工作站
+just switch awesome-macbook-air      # 在 Mac 上激活；家里的 Linux 工作站用 home-dev
+just deploy ovh-dev <remote>         # 从 Mac 或 home-dev 更新无头工作站
 ```
 
-私有 SSH 主机条目放在同一份密文的 `ssh_config` 字段，运行 `just secrets` 即可增改标准 OpenSSH `Host` 段。工作站激活后，`ssh awesome-devbox` 以 `imbytecat` 通过公网 IPv4 登录。
+私有 SSH 主机条目放在同一份密文的 `ssh_config` 字段，运行 `just secrets` 即可增改标准 OpenSSH `Host` 段。工作站激活后，`ssh ovh-dev` 以 `imbytecat` 通过公网 IPv4 登录。
 
 将密文提交到 Git 以便另一台开发机取得更新。新终端会读取新值，已打开的交互 shell 可运行 `exec zsh`。会话密钥更新后，Paseo 服务会重新加载环境，Codex 登录凭据随部署更新。服务重启可能中断正在运行的 agent 会话。
 

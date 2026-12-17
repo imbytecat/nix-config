@@ -15,13 +15,13 @@
 			},
 			"options": {
 				"nixos": {
-					"expr": "(builtins.getFlake (toString ./.)).nixosConfigurations.awesome-pc.options"
+					"expr": "(builtins.getFlake (toString ./.)).nixosConfigurations.home-dev.options"
 				},
 				"nix-darwin": {
 					"expr": "(builtins.getFlake (toString ./.)).darwinConfigurations.awesome-macbook-air.options"
 				},
 				"home-manager": {
-					"expr": "(builtins.getFlake (toString ./.)).nixosConfigurations.awesome-pc.options.home-manager.users.type.getSubOptions [ ]"
+					"expr": "(builtins.getFlake (toString ./.)).nixosConfigurations.home-dev.options.home-manager.users.type.getSubOptions [ ]"
 				}
 			}
 		}
