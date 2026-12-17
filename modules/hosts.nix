@@ -91,7 +91,7 @@ in
       aspects.nixos.single-disk
     ];
 
-    ovh-ks-5 = server "ovh-ks-5" [ aspects.nixos.grub-raid ];
+    ovh-server = server "ovh-server" [ aspects.nixos.grub-raid ];
   };
 
   perSystem =

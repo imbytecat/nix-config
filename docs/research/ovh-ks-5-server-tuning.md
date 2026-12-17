@@ -1,6 +1,6 @@
 # OVH KS-5 裸机服务器调优调研
 
-> 历史调研（2026-08-06）。「本仓当前有效配置」一节记录的是当时的状态；按本文结论落地的 BBR、fq 和 smartd 现在写在 [`hosts/ovh-ks-5/default.nix`](../../hosts/ovh-ks-5/default.nix)。
+> 历史调研（2026-08-06）。「本仓当前有效配置」一节记录的是当时的状态；按本文结论落地的 BBR、fq 和 smartd 现在写在 [`hosts/ovh-server/default.nix`](../../hosts/ovh-server/default.nix)。
 
 > 范围：x86_64 NixOS server、双 NVMe RAID1/ext4、DHCP、Docker、root-only、zramSwap、默认 nixpkgs 内核；当前没有声明网络 sysctl。本文只给可由官方资料支持的最小动作，不给未经测量的“万能”数值。
 
@@ -14,7 +14,7 @@
 
 这是对 flake 的评估结果，不代表服务器当前运行态：
 
-- `ovh-ks-5` 使用 nixpkgs 默认 Linux `6.18.42`；其构建配置为 `CONFIG_DEFAULT_CUBIC=y`、`CONFIG_TCP_CONG_BBR=m`、`CONFIG_NET_SCH_FQ=m`。即默认算法仍是 CUBIC，但 BBR/fq 模块已经随内核提供，不需要更换内核。
+- 当时的业务服务器使用 nixpkgs 默认 Linux `6.18.42`；其构建配置为 `CONFIG_DEFAULT_CUBIC=y`、`CONFIG_TCP_CONG_BBR=m`、`CONFIG_NET_SCH_FQ=m`。即默认算法仍是 CUBIC，但 BBR/fq 模块已经随内核提供，不需要更换内核。
 - `boot.kernel.sysctl` 没有声明 `tcp_congestion_control` 或 `default_qdisc`；Docker 已带来的 IPv4 forwarding 不等于网络性能调优。
 - `zramSwap` 已启用（zstd、内存比例 50%）；`services.fstrim.enable` 的有效值已是 `true`；Docker 日志驱动已是 `journald`。这些常见基线无需重复配置。
 - `services.smartd.enable` 当前为 `false`。这不是性能问题；若服务器承载重要数据，应先接入 NVMe SMART、`/proc/mdstat` 与告警，再考虑更多性能旋钮。
@@ -22,7 +22,7 @@
 复核命令：
 
 ```sh
-nix eval --json --impure --expr 'let f = builtins.getFlake (toString ./.); c = f.nixosConfigurations.ovh-ks-5.config; in { kernel = c.boot.kernelPackages.kernel.version; sysctl = c.boot.kernel.sysctl; zram = { enable = c.zramSwap.enable; algorithm = c.zramSwap.algorithm; memoryPercent = c.zramSwap.memoryPercent; }; fstrim = c.services.fstrim.enable; smartd = c.services.smartd.enable; docker = c.virtualisation.docker.daemon.settings; }'
+nix eval --json --impure --expr 'let f = builtins.getFlake (toString ./.); c = f.nixosConfigurations.ovh-server.config; in { kernel = c.boot.kernelPackages.kernel.version; sysctl = c.boot.kernel.sysctl; zram = { enable = c.zramSwap.enable; algorithm = c.zramSwap.algorithm; memoryPercent = c.zramSwap.memoryPercent; }; fstrim = c.services.fstrim.enable; smartd = c.services.smartd.enable; docker = c.virtualisation.docker.daemon.settings; }'
 ```
 
 ## BBR、pacing 与 fq

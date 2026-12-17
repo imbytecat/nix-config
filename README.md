@@ -8,11 +8,11 @@
 |------|------|------|
 | `home-dev` | 家用图形开发工作站（Plasma） | x86_64-linux |
 | `ovh-dev` | OVH 无头开发工作站，Paseo 支持 SSH 和 relay | x86_64-linux |
+| `ovh-server` | OVH 业务服务器（root-only、Docker） | x86_64-linux |
 | `awesome-macbook-air` | 移动与 Apple 平台构建 | aarch64-darwin |
 | `mihomo-gateway` | 单臂透明代理网关 | x86_64-linux |
-| `ovh-ks-5` | root-only Docker 服务器 | x86_64-linux |
 
-两台 Linux 开发机按 `<地点>-dev` 命名。Windows 日用机在本仓管理范围之外。flake 目标、`hosts/<host>` 目录和 `networking.hostName` 必须同名。
+常驻 Linux 工作站和业务服务器按 `<地点>-<用途>` 命名。两台 OVH 裸机都是 KS-5，分别用于开发和运行服务。Windows 日用机在本仓管理范围之外。flake 目标、`hosts/<host>` 目录和 `networking.hostName` 必须同名。
 
 每台主机的登录用户共用同一套 shell 环境（zsh、提示符、编辑器、常用 CLI）：工作站是 `imbytecat`，业务服务器和网关是 root；NixOS 工作站的 root 也是同一套，`sudo -i` 进去不会换一个环境。`workstation` 再给 Mac、`home-dev` 和 `ovh-dev` 加上 `imbytecat` 账号、开发工具链和 agent；Mac 和 `home-dev` 叠加 `desktop`，安装图形应用和桌面集成。业务服务器和网关使用 root-only 的 `server` 基线。
 
@@ -100,8 +100,8 @@ ssh-keygen -R <remote>
 
 - `home-dev`：单盘 UEFI + systemd-boot；磁盘默认使用 `hosts/home-dev/default.nix` 中的 by-id。
 - `mihomo-gateway`：默认 `/dev/sda`；装完运行一次 `just deploy`，把订阅 env 送过去（见下）。
-- `ovh-ks-5`：两块 NVMe 全盘组成 RAID1；从 OVH Rescue 安装前确认以 UEFI 启动。
-- `ovh-dev`：与 `ovh-ks-5` 同款两块 NVMe，但 root 是 RAID0（ESP、`/boot` 仍为 RAID1），且不做备份：坏任一块盘即重装并丢失数据。
+- `ovh-server`：两块 NVMe 全盘组成 RAID1；从 OVH Rescue 安装前确认以 UEFI 启动。
+- `ovh-dev`：与 `ovh-server` 同款两块 NVMe，但 root 是 RAID0（ESP、`/boot` 仍为 RAID1），且不做备份：坏任一块盘即重装并丢失数据。
 
 ### Mihomo 订阅
 
@@ -126,7 +126,7 @@ just deploy mihomo-gateway <gateway-ip>    # 在本机解密，内容有变化�
 
 在 Paseo 桌面端打开 **Settings → Add host**。连本机选 **Direct connection**，填 `127.0.0.1:6767`；连 `ovh-dev` 选 **Remote SSH**，填 `ssh://imbytecat@ovh-dev`。Linux 桌面包首次启动会从 Google 下载 React DevTools，下载完成后才显示窗口。
 
-### OVH 备份与灾难恢复
+### `ovh-server` 备份与灾难恢复
 
 业务数据放在 `/opt/stacks`。系统每天用 restic 备份该目录、Docker named volumes，并为运行中的 PostgreSQL 容器生成逻辑 dump。
 
@@ -143,15 +143,19 @@ restic-stacks snapshots
 systemctl start restic-backups-stacks
 ```
 
+主机改名不影响已有快照的读取。restic 默认按主机名和路径分别选择父快照、执行保留策略。改名后的首次备份会重新扫描文件，旧主机名下的快照仍按原组保留。恢复前先看 `restic-stacks snapshots` 中的主机、时间和路径，按快照 ID 恢复。
+
 只有首次创建全新空仓库时手动运行 `restic-stacks init`。
 
-重建机器后补回上述文件，停止 Docker 再恢复 named volumes：
+重建机器后补回上述文件。选择要恢复的快照，停止 Docker 再恢复 named volumes。
 
 ```bash
-just install ovh-ks-5 <new-ip>
+just install ovh-server <new-ip>
+
+# 以下在目标机上运行，先补回上述文件。
 restic-stacks snapshots
 systemctl stop docker.service docker.socket
-restic-stacks restore latest --target /
+restic-stacks restore <snapshot-id> --target /
 systemctl start docker.service
 cd /opt/stacks/<name> && docker compose up -d
 ```
