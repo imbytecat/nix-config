@@ -66,22 +66,6 @@
         "type": "github"
       }
     },
-    "catppuccin-konsole": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1794740009,
-        "narHash": "sha256-TR6eivKpBBzRJCZgFu6YdHtvfGMxl7m7+Ff5T7rcSPg=",
-        "owner": "catppuccin",
-        "repo": "konsole",
-        "rev": "a4e18c1c8bba6c283ed3b539100050c3d9a80bee",
-        "type": "github"
-      },
-      "original": {
-        "owner": "catppuccin",
-        "repo": "konsole",
-        "type": "github"
-      }
-    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -461,34 +445,10 @@
         "type": "github"
       }
     },
-    "plasma-manager": {
-      "inputs": {
-        "home-manager": [
-          "home-manager"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797184887,
-        "narHash": "sha256-Z0iM55+w5aV4in4HWxaW59f2GmDpcpD6imwwUJmgbzg=",
-        "owner": "nix-community",
-        "repo": "plasma-manager",
-        "rev": "d6a5bbf2124e734318b295fc6ed482611bf210dc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "plasma-manager",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "brew-src": "brew-src",
         "catppuccin": "catppuccin",
-        "catppuccin-konsole": "catppuccin-konsole",
         "disko": "disko",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
@@ -504,7 +464,6 @@
         "nixos-images": "nixos-images_2",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-unstable": "nixpkgs-unstable",
-        "plasma-manager": "plasma-manager",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix",
         "wowtype": "wowtype"

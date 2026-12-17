@@ -6,15 +6,13 @@
       environment.systemPackages = [ pkgs.ghostty.terminfo ];
     };
 
-  aspects.darwin.desktop.homebrew.casks = [ "ghostty" ];
-
-  aspects.homeManager.desktop =
-    { pkgs, ... }:
+  aspects.darwin.desktop =
+    { username, ... }:
     {
-      programs.ghostty = {
+      homebrew.casks = [ "ghostty" ];
+      home-manager.users.${username}.programs.ghostty = {
         enable = true;
-        # Darwin 由上面的 cask 安装；Linux 交给 HM，它的 systemd/D-Bus 集成需要 package。
-        package = if pkgs.stdenv.hostPlatform.isDarwin then null else pkgs.ghostty;
+        package = null;
         settings = {
           font-family = "Maple Mono NF CN";
           font-size = 14;

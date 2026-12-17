@@ -65,37 +65,27 @@ in
       sops.templates."session.env".restartUnits = [ "paseo.service" ];
     };
 
-  aspects.nixos.desktop =
-    { pkgs, ... }:
+  aspects.darwin.desktop =
+    { username, ... }:
     {
-      environment.systemPackages = [
-        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.paseo-desktop
-      ];
-    };
-
-  # macOS cask 同时提供桌面端和 paseo CLI。
-  aspects.darwin.desktop.homebrew.casks = [ "paseo" ];
-
-  aspects.homeManager.desktop =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    let
-      appData =
-        if pkgs.stdenv.hostPlatform.isDarwin then
-          "${config.home.homeDirectory}/Library/Application Support"
-        else
-          config.xdg.configHome;
-    in
-    {
-      home.activation.paseoDesktopClient =
-        mergeSettings lib pkgs "${appData}/Paseo/desktop-settings.json" "paseo-desktop-settings.json"
-          {
-            settings.daemon.manageBuiltInDaemon = false;
-          };
+      # macOS cask 同时提供桌面端和 CLI，后台已经有独立的 LaunchAgent。
+      homebrew.casks = [ "paseo" ];
+      home-manager.users.${username} =
+        {
+          config,
+          lib,
+          pkgs,
+          ...
+        }:
+        {
+          home.activation.paseoDesktopClient =
+            mergeSettings lib pkgs
+              "${config.home.homeDirectory}/Library/Application Support/Paseo/desktop-settings.json"
+              "paseo-desktop-settings.json"
+              {
+                settings.daemon.manageBuiltInDaemon = false;
+              };
+        };
     };
 
   aspects.homeManager.workstation =

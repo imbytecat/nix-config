@@ -25,10 +25,7 @@ in
       i18n.inputMethod = {
         enable = true;
         type = "fcitx5";
-        fcitx5 = {
-          waylandFrontend = true;
-          addons = [ (wowtypeFor pkgs) ];
-        };
+        fcitx5.addons = [ (wowtypeFor pkgs) ];
       };
 
       # CapsLock 单击触发 fcitx5，按住为 Ctrl，Shift+CapsLock 保留大写锁定。
@@ -45,9 +42,6 @@ in
       };
 
       home-manager.users.${username} = {
-        programs.plasma.configFile.kwinrc.Wayland.InputMethod =
-          "/run/current-system/sw/share/applications/fcitx5-wayland-launcher.desktop";
-
         xdg.configFile."fcitx5/profile".text = lib.generators.toINI { } {
           GroupOrder."0" = "Default";
           "Groups/0" = {

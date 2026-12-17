@@ -6,7 +6,7 @@
 
 | Host | 用途 | 平台 |
 |------|------|------|
-| `home-dev` | 家用图形开发工作站（Plasma） | x86_64-linux |
+| `home-dev` | 家用图形开发工作站（Xfce / X11） | x86_64-linux |
 | `ovh-dev` | OVH 无头开发工作站，Paseo 支持 SSH 和 relay | x86_64-linux |
 | `ovh-server` | OVH 业务服务器（root-only、Docker） | x86_64-linux |
 | `awesome-macbook-air` | 移动与 Apple 平台构建 | aarch64-darwin |
@@ -14,7 +14,7 @@
 
 常驻 Linux 工作站和业务服务器按 `<地点>-<用途>` 命名。两台 OVH 裸机都是 KS-5，分别用于开发和运行服务。Windows 日用机在本仓管理范围之外。flake 目标、`hosts/<host>` 目录和 `networking.hostName` 必须同名。
 
-每台主机的登录用户共用同一套 shell 环境（zsh、提示符、编辑器、常用 CLI）：工作站是 `imbytecat`，业务服务器和网关是 root；NixOS 工作站的 root 也是同一套，`sudo -i` 进去不会换一个环境。`workstation` 再给 Mac、`home-dev` 和 `ovh-dev` 加上 `imbytecat` 账号、开发工具链和 agent；Mac 和 `home-dev` 叠加 `desktop`，安装图形应用和桌面集成。业务服务器和网关使用 root-only 的 `server` 基线。
+每台主机的登录用户共用同一套 shell 环境（zsh、提示符、编辑器、常用 CLI）：工作站是 `imbytecat`，业务服务器和网关是 root；NixOS 工作站的 root 也是同一套，`sudo -i` 进去不会换一个环境。`workstation` 再给 Mac、`home-dev` 和 `ovh-dev` 加上 `imbytecat` 账号、开发工具链和 agent；Mac 和 `home-dev` 叠加 `desktop`，只有 Mac 安装日用应用。业务服务器和网关使用 root-only 的 `server` 基线。
 
 ## 日常使用
 
@@ -42,6 +42,17 @@ just update                        # 更新 flake 输入
 accept-flake-config = true
 ```
 
+### 家用开发机
+
+`home-dev` 通过 LightDM 登录 Xfce，使用 X11。保留终端、文件管理器、中文输入和 Android 模拟器的图形运行库。接电空闲 10 分钟后关闭显示器，主机不休眠。
+
+SSH 和 Paseo 启动的任务不依赖图形登录。要操作桌面，先以 `imbytecat` 登录 Xfce，在同一用户的命令中指定该会话的 `DISPLAY`。例如，桌面终端中 `echo "$DISPLAY"` 输出 `:0` 时，可在 SSH 中运行：
+
+```sh
+DISPLAY=:0 xdotool getdisplaygeometry
+DISPLAY=:0 scrot ~/desktop.png
+```
+
 ### 中文输入
 
 `home-dev` 使用 Fcitx5 + [WowType](https://github.com/Gloridust/WowType) 小鹤双拼；单击 CapsLock 切换中英，`nihc` 输入“你好”。
@@ -51,7 +62,7 @@ accept-flake-config = true
 或运行 `wowtype-config --install-lexicon wanxiang`，几秒后生效，不用重新登录；没下载时自动用自带的雾凇词库。
 自动检查更新是关着的，词库包不会自己更新，想更新就再运行一次这条命令。
 WowType 跟随上游 `release` 分支，随 `just update` 更新，没有二进制缓存，每次升级都在本地编译。
-switch 不会重启 fcitx5，插件升级后重新登录生效；KDE Wayland 下不要用 `fcitx5 -r` 重启，否则之后新开的程序无法输入。
+fcitx5 随 Xfce 登录启动，插件升级后重新登录生效。
 
 ### 显卡熄屏功耗
 
@@ -124,7 +135,7 @@ just deploy mihomo-gateway <gateway-ip>    # 在本机解密，内容有变化�
 
 `ovh-dev` 支持官方 relay。运行 `ssh -t ovh-dev 'paseo daemon pair --relay'`，用手机上的 Paseo 扫码，或在客户端打开配对链接。配对设置跨重启和 `switch` 保留。Mac 和 `home-dev` 默认关闭 relay。
 
-在 Paseo 桌面端打开 **Settings → Add host**。连本机选 **Direct connection**，填 `127.0.0.1:6767`；连 `ovh-dev` 选 **Remote SSH**，填 `ssh://imbytecat@ovh-dev`。Linux 桌面包首次启动会从 Google 下载 React DevTools，下载完成后才显示窗口。
+两台 Linux 开发机都只运行 Paseo 后台服务和 CLI。用桌面客户端连接时，在 **Settings → Add host** 选 **Remote SSH**，填 `ssh://imbytecat@home-dev` 或 `ssh://imbytecat@ovh-dev`，主机名须能在客户端解析。Mac 上连接本机选 **Direct connection**，填 `127.0.0.1:6767`。
 
 ### `ovh-server` 备份与灾难恢复
 

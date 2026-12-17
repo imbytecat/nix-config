@@ -47,26 +47,5 @@ in
       };
     };
 
-  aspects.nixos.desktop =
-    { pkgs, lib, ... }:
-    {
-      imports = [ terminal ];
-
-      fonts = {
-        packages = with pkgs; [
-          sarasa-gothic
-          lxgw-wenkai
-          inter
-          ttf-ms-win10 # WPS 需要 Windows 具名字体；来源取舍见 pkgs/ttf-ms-win10。
-        ];
-
-        fontconfig.defaultFonts = {
-          sansSerif = lib.mkBefore [ "Inter" ];
-          monospace = lib.mkBefore [
-            "Maple Mono NF CN"
-            "Sarasa Mono SC"
-          ];
-        };
-      };
-    };
+  aspects.nixos.desktop = terminal;
 }

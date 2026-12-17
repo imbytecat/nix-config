@@ -19,7 +19,6 @@
   # 从默认 0xfff7bfff 仅清除 GFXOFF 位 0x8000，绕过 Navi 33 熄屏功耗异常（drm/amd#3549）。
   boot.kernelParams = [ "amdgpu.ppfeaturemask=0xfff73fff" ];
 
-  # Wayland-only，不启用 X11 session。
   services.xserver.videoDrivers = [ "amdgpu" ];
   hardware.enableRedistributableFirmware = true;
   hardware.amdgpu.initrd.enable = true;
@@ -33,30 +32,19 @@
     AllowSuspendThenHibernate = false;
   };
 
-  hardware.printers = {
-    ensureDefaultPrinter = "Samsung_M2626D";
-    ensurePrinters = [
-      {
-        name = "Samsung_M2626D";
-        description = "Samsung M2626D";
-        deviceUri = "ipp://10.24.1.1:631/printers/Samsung_M2626D";
-        model = "everywhere";
-      }
-    ];
-  };
-
-  # 这台机器无硬件背光；软件 dim 会破坏 direct scanout，并触发 Chromium 窗口闪烁。
-  # 因此只在 10 分钟后熄屏，不调暗或休眠。
-  home-manager.users.${username}.programs.plasma = {
-    powerdevil.AC = {
-      autoSuspend.action = "nothing";
-      turnOffDisplay.idleTimeout = 600;
-      dimDisplay.enable = false;
+  # Xfce 的 DPMS 时间单位是分钟。只熄屏，不让长时间运行的开发任务随桌面休眠。
+  home-manager.users.${username}.xfconf.settings.xfce4-power-manager = {
+    "xfce4-power-manager/dpms-on-ac-sleep" = {
+      type = "uint";
+      value = 0;
     };
-
-    kscreenlocker = {
-      autoLock = false;
-      lockOnResume = false;
+    "xfce4-power-manager/dpms-on-ac-off" = {
+      type = "uint";
+      value = 10;
+    };
+    "xfce4-power-manager/inactivity-on-ac" = {
+      type = "uint";
+      value = 0;
     };
   };
 
