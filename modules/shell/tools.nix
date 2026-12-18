@@ -105,7 +105,6 @@
 
         ffmpeg
         pandoc
-        libredwg # FreeCAD DWG
       ];
 
       programs.direnv = {
