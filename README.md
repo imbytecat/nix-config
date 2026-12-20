@@ -72,6 +72,10 @@ fcitx5 随 Xfce 登录启动，插件升级后重新登录生效。
 这是牺牲深度省电的临时规避：本机熄屏实测由约 130W 降至 26–28W，仍可能正常温控启停风扇。
 `just switch home-dev` 后须重启使启动参数生效；上游修复后移除此参数并重启恢复默认。
 
+### Codex 桌面端
+
+Mac 上的 Codex 桌面端是 ChatGPT 桌面应用（`chatgpt` cask；原 `codex-app` 已停止发布）。它与 Codex CLI 共用 `~/.codex` 的配置和网关 API key 登录，不要在应用里改用 ChatGPT 账号登录。新建会话前在左上角切到 Codex；输入框下方的权限不是 Full access 时手动选一次。
+
 ## 安装与恢复
 
 ### macOS

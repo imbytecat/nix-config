@@ -42,6 +42,10 @@ in
       '';
     };
 
+  # Codex 桌面端已并入 ChatGPT 桌面应用（bundle id 仍是 com.openai.codex），codex-app cask 停更并已废弃。
+  # 应用自带 Codex 运行时，但与 CLI 共用下面管理的 ~/.codex 配置和登录。
+  aspects.darwin.desktop.homebrew.casks = [ "chatgpt" ];
+
   aspects.homeManager.workstation =
     {
       aiCatalog,

@@ -51,6 +51,8 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - 不经 HM 装插件。若再加：Codex 只把实体目录算 installed，HM 链的却是 store symlink；hook 信任钉在插件目录的内容 hash 上，插件或 Codex 一更新就静默失效；移出列表的插件 HM 不删缓存，`config.toml` 的 `enabled` 也留着，Codex 照样加载。原做法见 git 历史里的 `materializeCodexPlugins` 与 `trustCodexHooks`。
 - `approval_policy = "never"` 时，内置的危险命令判断直接拒绝带 force 的 `rm`（含 `sudo`、`env`、`bash -c` 等包装），提示 `rm -f style commands are not permitted. Use a safer approach`。不加放行规则：`~/.codex/rules` 的 `allow` 规则不分模式，命中的命令同时跳过审批和沙箱。2026-12-13 用 0.177.3 实测，只读沙箱加 on-request 下，单条 `rm -f` 和含它的循环都删掉了测试文件，用户选的受限模式会失效。被拒后模型自己换写法：同一天 3 次自然语言的清理任务各被拒一次，随后都用 `unlink`、`rm --`、`rmdir` 删完，含只读文件。
 - MCP 工具：`never` 且沙箱可写全盘（CLI 默认与 Paseo 的 full-access）时自动批准，判断先于工具的 annotation；`never` 配受限沙箱时一律拒绝（0.177.3 `codex-mcp/src/mcp/mod.rs` 的 `mcp_permission_prompt_is_auto_approved`）。Paseo 注入的 `paseo` MCP 在默认模式下因此可用。
+- macOS 桌面端是 `aspects.darwin.desktop` 里的 `chatgpt` cask：Codex 桌面应用已并入 ChatGPT 桌面应用，包仍出自 `codex-app-prod`，bundle id 仍是 `com.openai.codex`；`codex-app` cask 停在 26.623，2026-07-12 起标为 discontinued、替代品是 `chatgpt`，2027-07-12 停用（2026-12-21 核对锁定的 homebrew-cask）。应用自带 Codex 运行时，按官方文档（learn.chatgpt.com 的 developer-settings、auth）读同一份 `~/.codex/config.toml`，登录缓存同在 `auth.json`，网关、模型、记忆开关和上面同步的 API key 登录对它同样生效。`forced_login_method = "api"` 不接受 ChatGPT 账号，激活时的 `codex login --with-api-key` 也会覆盖 `auth.json`，应用里不要改用 ChatGPT 账号登录。
+- 桌面端的实际权限尚未实测。官方文档：用户没选过审批设置时，Codex 会话默认 Approve for me（自动审查，沙箱不变）；Full access 即 `never` 加 `danger-full-access`。上游报告桌面端多个版本无视 `config.toml`，新会话照样跑受限沙箱（openai/codex#37437、#65393、#66688）；左上角停在 ChatGPT 时新会话没有权限选择器，切到 Codex 才有（#65929 的评论）。首次使用时按上文「工作站默认免工具审批」的方法核对并记下结果。
 
 ### Claude Code（`claude-code.nix`）
 
