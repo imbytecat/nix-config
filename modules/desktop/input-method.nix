@@ -11,28 +11,48 @@ in
       packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux { wowtype = wowtypeFor pkgs; };
     };
 
-  aspects.darwin.desktop =
-    { username, pkgs, ... }:
-    let
-      enableDoubao = pkgs.runCommandCC "enable-doubao" { } ''
-        $CC -framework Carbon -framework CoreFoundation ${./enable-doubao.c} -o enable-doubao
-        install -m755 enable-doubao "$out"
-      '';
-    in
-    {
-      homebrew.casks = [ "doubaoime" ];
+  aspects.darwin.desktop = {
+    homebrew.casks = [ "doubaoime" ];
+    system.defaults.CustomUserPreferences = {
       # 1 = CapsLock 切到 ABC，与 NixOS 上 CapsLock 单击切换中英一致。
-      system.defaults.CustomUserPreferences.NSGlobalDomain.TISRomanSwitchState = 1;
-
-      # brew bundle 只放置输入法。HM 随后在登录用户的会话里登记并启用它。
-      home-manager.users.${username} =
-        { lib, ... }:
+      NSGlobalDomain.TISRomanSwitchState = 1;
+      "com.apple.HIToolbox" =
+        let
+          doubao = {
+            "Bundle ID" = "com.bytedance.inputmethod.doubaoime";
+            InputSourceKind = "Keyboard Input Method";
+          };
+          pinyin = doubao // {
+            InputSourceKind = "Input Mode";
+            "Input Mode" = "com.bytedance.inputmethod.doubaoime.pinyin";
+          };
+          nonKeyboard = id: {
+            "Bundle ID" = id;
+            InputSourceKind = "Non Keyboard Input Method";
+          };
+          pressAndHold = nonKeyboard "com.apple.PressAndHold";
+        in
         {
-          home.activation.enableDoubao = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            run ${enableDoubao} || echo "请注销后重新登录，再运行 switch 以启用豆包输入法。" >&2
-          '';
+          # 整个数组由 Nix 接管，保留同表里的非键盘服务。
+          AppleEnabledInputSources = [
+            {
+              InputSourceKind = "Keyboard Layout";
+              "KeyboardLayout ID" = 252;
+              "KeyboardLayout Name" = "ABC";
+            }
+            doubao
+            pinyin
+            (nonKeyboard "com.apple.CharacterPaletteIM")
+            (nonKeyboard "com.apple.inputmethod.ironwood")
+            pressAndHold
+          ];
+          AppleSelectedInputSources = [
+            pressAndHold
+            pinyin
+          ];
         };
     };
+  };
 
   aspects.nixos.desktop =
     {
