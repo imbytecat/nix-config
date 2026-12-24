@@ -47,7 +47,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 ### Codex（`codex.nix`）
 
 - 内置 `openai` provider，`openai_base_url` 指向网关。TUI 与 app-server 都读原生登录文件。SOPS 解密后以工作站用户同步网关登录凭据。
-- `config.toml` 必须可写，Codex 要持久化项目与 hook 信任：关掉 HM 的只读 symlink，激活时用 `mkImpureConfigMerger` 把静态配置合并进去。
+- 用 HM 的 `programs.codex.mutableSettings = true` 管理可写的 `config.toml`，激活时合并声明值并保留项目与 hook 信任。
 - 不经 HM 装插件。若再加：Codex 只把实体目录算 installed，HM 链的却是 store symlink；hook 信任钉在插件目录的内容 hash 上，插件或 Codex 一更新就静默失效；移出列表的插件 HM 不删缓存，`config.toml` 的 `enabled` 也留着，Codex 照样加载。原做法见 git 历史里的 `materializeCodexPlugins` 与 `trustCodexHooks`。
 - `approval_policy = "never"` 时，内置的危险命令判断直接拒绝带 force 的 `rm`（含 `sudo`、`env`、`bash -c` 等包装），提示 `rm -f style commands are not permitted. Use a safer approach`。不加放行规则：`~/.codex/rules` 的 `allow` 规则不分模式，命中的命令同时跳过审批和沙箱。2026-12-13 用 0.177.3 实测，只读沙箱加 on-request 下，单条 `rm -f` 和含它的循环都删掉了测试文件，用户选的受限模式会失效。被拒后模型自己换写法：同一天 3 次自然语言的清理任务各被拒一次，随后都用 `unlink`、`rm --`、`rmdir` 删完，含只读文件。
 - MCP 工具：`never` 且沙箱可写全盘（CLI 默认与 Paseo 的 full-access）时自动批准，判断先于工具的 annotation；`never` 配受限沙箱时一律拒绝（0.177.3 `codex-mcp/src/mcp/mod.rs` 的 `mcp_permission_prompt_is_auto_approved`）。Paseo 注入的 `paseo` MCP 在默认模式下因此可用。
@@ -81,7 +81,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - OMP 要显式设 `tools.approvalMode = "yolo"`，否则 ACP 仍可能询问。Pi 的内置工具直接执行；`defaultProjectTrust = "always"` 让新项目的扩展和 MCP 默认加载，已有的项目授权决定优先。
 - 都用原生 provider ID 接网关，路由只覆盖 base URL 和凭据，provider 整体来自 `gatewayProviders.mkProviders`。OMP 的 Moonshot ID 是 `moonshot`，Pi 与 models.dev 用 `moonshotai`。
 - OMP 生成 `~/.omp/agent/{models,config}.yml`。`config.yml` 只读，所以关掉会写 `setupVersion` 的向导。
-- Pi 的 `enabledModels` 取自 catalog，apiKey 写成网关变量的 `$NAME` 插值，`enableInstallTelemetry = false`（不管更新检查），`PI_SKIP_VERSION_CHECK=1` 只放在 HM session 变量里。Pi 对不可用的默认档位会静默回退，`checks.pi-default` 在新会话里核对实际默认值。
+- HM 的 `programs.pi-coding-agent` 管理 Pi 包、`models.json` 和 `settings.json`。包仍取 `llmAgents.pi`，`enabledModels` 取自 catalog，apiKey 写成网关变量的 `$NAME` 插值，`enableInstallTelemetry = false`（不管更新检查），`PI_SKIP_VERSION_CHECK=1` 只放在 HM session 变量里。Pi 对不可用的默认档位会静默回退，`checks.pi-default` 在新会话里核对实际默认值。
 - 网络搜索两边都走 Exa，共用 SOPS `agents.env` 里的 `EXA_API_KEY`：OMP 用内置的 `webSearchOrder`；Pi 不内置搜索，用原生 MCP 接 Exa 官方远程 server（`~/.pi/agent/mcp.json`，`direct` 暴露）。不装 pi-web-access 等第三方扩展：没 key 时它们也是转发到同一个 Exa MCP。`mcp.json` 由 HM 只读管理，`/mcp` 里改暴露或启停会写失败，改 Nix。
 
 ### Paseo（`paseo.nix`）

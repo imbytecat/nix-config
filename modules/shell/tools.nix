@@ -8,7 +8,6 @@
     {
       home.packages = with pkgs; [
         dust
-        jq
         sd
         wget
         yq
@@ -75,6 +74,7 @@
         };
       };
 
+      programs.jq.enable = true;
       programs.ripgrep.enable = true;
       programs.fd.enable = true;
 

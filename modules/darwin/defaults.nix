@@ -39,15 +39,13 @@
           askForPassword = false;
           askForPasswordDelay = 0;
         };
+        desktopservices.DSDontWriteNetworkStores = true;
         CustomUserPreferences = {
           "ch.sudo.cyberduck" = {
             "donate.reminder.date" = 253402300799000; # 禁用捐赠提醒
           };
           "com.apple.finder" = {
             WarnOnEmptyTrash = false;
-          };
-          "com.apple.desktopservices" = {
-            DSDontWriteNetworkStores = true;
           };
           "NSGlobalDomain" = {
             CGDisableCursorLocationMagnification = true;

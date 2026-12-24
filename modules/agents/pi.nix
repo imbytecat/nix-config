@@ -1,4 +1,4 @@
-{ config, inputs, ... }:
+{ config, ... }:
 {
   perSystem =
     {
@@ -9,7 +9,8 @@
     }:
     let
       host = config.flake.nixosConfigurations.ovh-dev;
-      files = host.config.home-manager.users.${host._module.specialArgs.username}.home.file;
+      user = host.config.home-manager.users.${host._module.specialArgs.username};
+      pi = user.programs.pi-coding-agent;
     in
     {
       checks = lib.optionalAttrs (system == "x86_64-linux") {
@@ -18,11 +19,11 @@
           pkgs.runCommand "check-pi-default"
             {
               nativeBuildInputs = [
-                inputs.llm-agents.packages.${system}.pi
+                pi.package
                 pkgs.jq
               ];
-              models = files.".pi/agent/models.json".source;
-              settings = files.".pi/agent/settings.json".source;
+              models = user.home.file."${pi.configDir}/models.json".source;
+              settings = user.home.file."${pi.configDir}/settings.json".source;
             }
             ''
               set -o pipefail
@@ -48,6 +49,7 @@
   aspects.homeManager.workstation =
     {
       aiCatalog,
+      config,
       gatewayProviders,
       lib,
       llmAgents,
@@ -96,15 +98,18 @@
       };
     in
     {
-      home.packages = [ llmAgents.pi ];
+      programs.pi-coding-agent = {
+        enable = true;
+        package = llmAgents.pi;
+        models = piModels;
+        settings = piSettings;
+      };
 
       # 版本只随 Nix input 更新，启动时不查上游。
       home.sessionVariables.PI_SKIP_VERSION_CHECK = "1";
 
-      home.file = {
-        ".pi/agent/models.json".source = jsonFormat.generate "pi-models.json" piModels;
-        ".pi/agent/settings.json".source = jsonFormat.generate "pi-settings.json" piSettings;
-        ".pi/agent/mcp.json".source = jsonFormat.generate "pi-mcp.json" piMcp;
-      };
+      # HM 的 Pi 模块还没有 MCP 选项。
+      home.file."${config.programs.pi-coding-agent.configDir}/mcp.json".source =
+        jsonFormat.generate "pi-mcp.json" piMcp;
     };
 }

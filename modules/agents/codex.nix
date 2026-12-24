@@ -57,16 +57,14 @@ in
     }:
 
     let
-      # HM 的 codex 模块只在 preferXdgDirectories 时改用 ~/.config/codex；本仓不开，开了会在下面取 source 时求值失败。
-      configDir = ".codex";
-      codexHome = "${config.home.homeDirectory}/${configDir}";
-      managedConfig = config.home.file."${configDir}/config.toml".source;
       defaultModel = aiCatalog.models.astra;
     in
     {
       programs.codex = {
         enable = true;
         package = llmAgents.codex;
+        # Codex 需要把项目与 hook 信任写回 config.toml。
+        mutableSettings = true;
 
         settings = {
           model_provider = "openai";
@@ -95,25 +93,12 @@ in
         };
       };
 
-      # Home Manager 默认把 config.toml 链到只读 store，Codex 无法持久化项目与 hook 信任。
-      home.file."${configDir}/config.toml".enable = lib.mkForce false;
-      home.activation.mutableCodexConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
-        lib.hm.generators.mkImpureConfigMerger {
-          inherit pkgs;
-          format = "toml";
-          empty = "{}";
-          jqOperation = "$dynamic * $static";
-          path = "${codexHome}/config.toml";
-          staticSettings = managedConfig;
-        }
-      );
-
       # 以前经 HM 装过 ponytail、caveman：缓存被复制成实体目录，HM 移除时不删，config.toml 的 enabled 也还在，
       # Codex 会照样加载；删掉缓存即停用（2026-12-07 实测）。各工作站都 switch 过后删掉这段。
       home.activation.removeOldCodexPlugins =
         lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
           ''
-            run ${pkgs.coreutils}/bin/rm -rf ${lib.escapeShellArg "${codexHome}/plugins/cache/home-manager"}
+            run ${pkgs.coreutils}/bin/rm -rf ${lib.escapeShellArg "${config.home.homeDirectory}/.codex/plugins/cache/home-manager"}
           '';
     };
 }

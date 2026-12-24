@@ -4,11 +4,9 @@
 
     {
       home.packages = with pkgs; [
-        bun
+        # HM 的 Go 模块即使没有配置也会接管 go/env，导致 go env -w 无法写入。
         go
         python3
-
-        uv
 
         bash-language-server
         dockerfile-language-server
@@ -23,6 +21,12 @@
         ruff
         shellcheck
       ];
+
+      programs.bun = {
+        enable = true;
+        enableGitIntegration = false;
+      };
+      programs.uv.enable = true;
 
       programs.mise = {
         enable = true;
