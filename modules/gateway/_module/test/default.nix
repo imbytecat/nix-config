@@ -138,6 +138,10 @@ in
 {
   name = "mihomo-gateway";
 
+  # 测试机用不到 info 文档。gawk 5.4.1 的 gawknotes.info 没有目录项（5.4.2 已补上），
+  # 生成 info 目录时每台节点都报一次 install-info warning。
+  defaults.documentation.info.enable = false;
+
   nodes = {
     client = {
       networking = {
@@ -145,9 +149,11 @@ in
         defaultGateway = ip.gateway;
         nameservers = [ ip.resolver ];
       };
+      # dig 用 dnsutils 里的：它和每台 NixOS 自带的 host 是同一份 bind。pkgs.dig 加过 meta，是另一份构建，
+      # 两份的 man 页在 system-path 里冲突。
       environment.systemPackages = [
         endpoint
-        pkgs.dig
+        pkgs.dnsutils
       ];
     };
 
@@ -165,7 +171,7 @@ in
         DNS = ip.internet;
         DNSOverTLS = "no";
       };
-      environment.systemPackages = [ pkgs.dig ];
+      environment.systemPackages = [ pkgs.dnsutils ];
 
       # 默认 5 分钟后重试，测试里等不起。
       systemd.timers.mihomo-subscribe-retry.timerConfig = {
@@ -225,6 +231,8 @@ in
   };
 
   testScript = ''
+    import datetime as dt
+
     CLIENT = "${ip.client}"
     GATEWAY = "${ip.gateway}"
     SITE = "${ip.site}"
@@ -267,7 +275,7 @@ in
         # 等这一次拉取结束再做下一步：它还在跑的时候 start 只会并进同一次运行，结果也还没出来。
         gateway.wait_until_succeeds(
             "systemctl show -p ActiveState --value mihomo-subscribe.service | grep -qxE 'inactive|failed'",
-            timeout=120,
+            timeout=dt.timedelta(minutes=2),
         )
 
 
@@ -286,14 +294,16 @@ in
     internet.wait_for_unit("endpoint.service")
 
     with subtest("新装的网关直连转发，不开 API"):
-        client.wait_until_succeeds(f"curl -fsS --max-time 3 http://{SITE}/whoami", timeout=120)
+        client.wait_until_succeeds(
+            f"curl -fsS --max-time 3 http://{SITE}/whoami", timeout=dt.timedelta(minutes=2)
+        )
         expect(whoami(SITE), f"{GATEWAY} {SITE}")
         assert ":9090 " not in gateway.succeed("ss -Hltn")
 
     with subtest("env 放好后自动拉取订阅"):
         publish("${subscriptions.good}")
         put_env(URL, "SECRET=first")
-        client.wait_until_succeeds(api("first"), timeout=120)
+        client.wait_until_succeeds(api("first"), timeout=dt.timedelta(minutes=2))
         settled()
         gateway.fail("systemctl is-failed mihomo-subscribe.service")
         # 第一次跑过之后，定时拉取才排得上。
@@ -366,7 +376,7 @@ in
         client.fail("ping -6 -c 1 -W 3 ${ip6.site}")
         # 对照：不经网关就到得了，所以上面到不了是因为网关不转发。
         client.succeed("ip -6 route replace ${ip6.site}/128 via ${ip6.internet} dev eth1")
-        client.wait_until_succeeds("ping -6 -c 1 -W 3 ${ip6.site}", timeout=30)
+        client.wait_until_succeeds("ping -6 -c 1 -W 3 ${ip6.site}", timeout=dt.timedelta(seconds=30))
 
     with subtest("Mihomo 停着时不放行"):
         gateway.succeed("systemctl stop mihomo.service")
@@ -377,11 +387,14 @@ in
         gateway.succeed("nft delete table ip mihomo")
         expect(whoami(SITE), f"{CLIENT} {SITE}")
         gateway.succeed("systemctl restart nftables.service && systemctl start mihomo.service")
-        client.wait_until_succeeds(f"curl -fsS --max-time 3 http://{SITE}/whoami | grep -q '^{GATEWAY} '", timeout=60)
+        client.wait_until_succeeds(
+            f"curl -fsS --max-time 3 http://{SITE}/whoami | grep -q '^{GATEWAY} '",
+            timeout=dt.timedelta(minutes=1),
+        )
 
     with subtest("原地改写 env 后换上新的 SECRET"):
         gateway.succeed(f"printf '%s\\n' '{URL}' 'SECRET=second' >/etc/mihomo/env")
-        client.wait_until_succeeds(api("second"), timeout=120)
+        client.wait_until_succeeds(api("second"), timeout=dt.timedelta(minutes=2))
         client.fail(api("first"))
         settled()
 
@@ -410,7 +423,8 @@ in
         swaps = logged("restarting mihomo")
         gateway.succeed("systemctl start --no-block mihomo-subscribe.service")
         gateway.wait_until_succeeds(
-            f"test $({JOURNAL} | grep -c 'restarting mihomo') -gt {swaps}", timeout=60
+            f"test $({JOURNAL} | grep -c 'restarting mihomo') -gt {swaps}",
+            timeout=dt.timedelta(minutes=1),
         )
         # 新配置已经换上，Mihomo 还没起来：这时候断电。
         gateway.succeed("systemctl kill --signal=KILL mihomo-subscribe.service")
@@ -432,11 +446,13 @@ in
         gateway.succeed("systemctl is-active mihomo-subscribe-retry.timer")
         # 之后没有人再触发它：每一次拉取都是 timer 排上的，等到第三次说明它会一直重试下去。
         gateway.wait_until_succeeds(
-            f"test $({JOURNAL} | grep -c 'Fetching subscription') -ge {earlier + 3}", timeout=180
+            f"test $({JOURNAL} | grep -c 'Fetching subscription') -ge {earlier + 3}",
+            timeout=dt.timedelta(minutes=3),
         )
         publish("${subscriptions.updated}")
         client.wait_until_succeeds(
-            f"dig +short +time=3 +tries=1 @${ip.resolver} new.test | grep -qx {SITE}", timeout=180
+            f"dig +short +time=3 +tries=1 @${ip.resolver} new.test | grep -qx {SITE}",
+            timeout=dt.timedelta(minutes=3),
         )
         settled()
         gateway.fail("systemctl is-failed mihomo-subscribe.service")
@@ -448,10 +464,11 @@ in
         put_env(URL, "SECRET=third")
         # 这一次拉取换上配置后要观察 10 秒才结束，这期间 path unit 不监视文件。
         gateway.wait_until_succeeds(
-            f"test $({JOURNAL} | grep -c 'restarting mihomo') -gt {swaps}", timeout=60
+            f"test $({JOURNAL} | grep -c 'restarting mihomo') -gt {swaps}",
+            timeout=dt.timedelta(minutes=1),
         )
         put_env(URL, "SECRET=fourth")
-        client.wait_until_succeeds(api("fourth"), timeout=60)
+        client.wait_until_succeeds(api("fourth"), timeout=dt.timedelta(minutes=1))
         settled()
         gateway.fail("systemctl is-failed mihomo-subscribe.service")
         # 先跑完的那一次按自己的结果收场，没有被接着排上的重启记成失败。
@@ -459,7 +476,9 @@ in
 
     with subtest("env 缺变量时报错，现有配置不动"):
         put_env("SECRET=fifth")
-        gateway.wait_until_succeeds("systemctl is-failed mihomo-subscribe.service", timeout=60)
+        gateway.wait_until_succeeds(
+            "systemctl is-failed mihomo-subscribe.service", timeout=dt.timedelta(minutes=1)
+        )
         gateway.succeed(f"{JOURNAL} | grep -q 'CONFIG_URL is not set'")
         client.succeed(api("fourth"))
   '';
