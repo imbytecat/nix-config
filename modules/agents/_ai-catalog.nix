@@ -48,8 +48,8 @@ let
   providers = {
     anthropic = {
       fable = model "anthropic" "claude-fable-5-2";
-      opus = model "anthropic" "claude-opus-5-5";
-      sonnet = model "anthropic" "claude-sonnet-5-5";
+      opus = model "anthropic" "claude-opus-5-6";
+      sonnet = model "anthropic" "claude-sonnet-5-6";
       haiku = model "anthropic" "claude-haiku-5-5";
     };
     openai = {
