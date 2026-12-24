@@ -55,6 +55,11 @@ DISPLAY=:0 scrot ~/desktop.png
 
 ### 中文输入
 
+Mac 在 `switch` 时通过 Homebrew 官方 cask [doubaoime](https://formulae.brew.sh/cask/doubaoime) 安装豆包输入法，
+随后为登录用户启用 ABC 和豆包拼音，保留已有输入源和当前选择。首次从菜单栏选中豆包后，单击 CapsLock 切换中英。
+若安装后菜单里还没有豆包，注销并重新登录，再运行一次 `just switch awesome-macbook-air`。
+豆包应用内的偏好、个人词库和麦克风权限由各台 Mac 自己管理。
+
 `home-dev` 使用 Fcitx5 + [WowType](https://github.com/Gloridust/WowType) 小鹤双拼；单击 CapsLock 切换中英，`nihc` 输入“你好”。
 配置在 `modules/desktop/input-method.nix`。`~/.config/fcitx5/conf/wowtype.conf` 由 Nix 强制接管：
 设置界面里的改动会在下次 switch 时被覆盖，长期设置写进该模块；自定义词在 `~/.local/share/wowtype/custom.tsv`，不受影响。
