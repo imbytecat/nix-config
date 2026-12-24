@@ -7,7 +7,7 @@
 
 | 功能 | 交由谁管理 | 核对结果 |
 | --- | --- | --- |
-| Mac 输入法 | Homebrew 官方 `doubaoime` + nix-darwin `CustomUserPreferences` | 删除 C 程序和激活钩子。生成的键盘列表只有 ABC 和豆包拼音，保留字符面板、长按等非键盘条目。已核对 cask 包内的输入模式 ID，尚未在 Mac 登录会话验证 |
+| Mac 输入法 | Homebrew 官方 `doubaoime` + nix-darwin `CustomUserPreferences` | 删除 C 程序和激活钩子。生成的键盘列表只有 ABC 和豆包拼音，保留字符面板、长按等非键盘条目。已核对 cask 包内的输入模式 ID。在 macOS 27.0.1 登录会话实测：豆包写在 `com.apple.HIToolbox` 不会启用，须写入 `com.apple.inputsources` 的 `AppleEnabledThirdPartyInputSources` |
 | Mac 网络卷 | `system.defaults.desktopservices.DSDontWriteNetworkStores` | 原有域、键名与布尔值不变 |
 | Codex | `programs.codex.mutableSettings` | 内置合并器取代手动禁用软链和自定义合并步骤。临时目录实测新文件权限为 0600，重复合并保留项目信任、hook 状态，声明值覆盖同名旧值 |
 | Pi | `programs.pi-coding-agent` | 继续用 `llmAgents.pi`。Linux 上模型、设置和 MCP 三份 JSON 逐字节一致，`checks.pi-default` 用模块生成的文件验证实际会话 |

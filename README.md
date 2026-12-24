@@ -57,7 +57,7 @@ DISPLAY=:0 scrot ~/desktop.png
 
 Mac 通过 Homebrew 官方 cask [doubaoime](https://formulae.brew.sh/cask/doubaoime) 安装豆包输入法。
 nix-darwin 在每次 `switch` 时将键盘输入源设为 ABC 和豆包拼音，选中项设为豆包拼音。单击 CapsLock 切换中英。
-这会覆盖手动添加的其他输入源。macOS 可能在重新登录后才读取新列表。若仍未生效，在「系统设置 → 键盘 → 输入法 → 编辑」里手动添加豆包，确认可用后移除系统双拼。
+这会覆盖手动添加的其他输入源。macOS 保护第三方输入法列表，执行 `switch` 的终端需要「完全磁盘访问权限」（系统设置 → 隐私与安全性）。macOS 可能在重新登录后才读取新列表。若仍未生效，在「系统设置 → 键盘 → 输入法 → 编辑」里手动添加豆包，确认可用后移除系统双拼。
 豆包应用内的偏好、个人词库和麦克风权限由各台 Mac 自己管理。
 
 `home-dev` 使用 Fcitx5 + [WowType](https://github.com/Gloridust/WowType) 小鹤双拼；单击 CapsLock 切换中英，`nihc` 输入“你好”。

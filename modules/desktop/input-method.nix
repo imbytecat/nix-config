@@ -13,35 +13,39 @@ in
 
   aspects.darwin.desktop = {
     homebrew.casks = [ "doubaoime" ];
-    system.defaults.CustomUserPreferences = {
-      # 1 = CapsLock 切到 ABC，与 NixOS 上 CapsLock 单击切换中英一致。
-      NSGlobalDomain.TISRomanSwitchState = 1;
-      "com.apple.HIToolbox" =
-        let
-          doubao = {
-            "Bundle ID" = "com.bytedance.inputmethod.doubaoime";
-            InputSourceKind = "Keyboard Input Method";
-          };
-          pinyin = doubao // {
-            InputSourceKind = "Input Mode";
-            "Input Mode" = "com.bytedance.inputmethod.doubaoime.pinyin";
-          };
-          nonKeyboard = id: {
-            "Bundle ID" = id;
-            InputSourceKind = "Non Keyboard Input Method";
-          };
-          pressAndHold = nonKeyboard "com.apple.PressAndHold";
-        in
-        {
-          # 整个数组由 Nix 接管，保留同表里的非键盘服务。
+    system.defaults.CustomUserPreferences =
+      let
+        doubao = {
+          "Bundle ID" = "com.bytedance.inputmethod.doubaoime";
+          InputSourceKind = "Keyboard Input Method";
+        };
+        pinyin = doubao // {
+          InputSourceKind = "Input Mode";
+          "Input Mode" = "com.bytedance.inputmethod.doubaoime.pinyin";
+        };
+        nonKeyboard = id: {
+          "Bundle ID" = id;
+          InputSourceKind = "Non Keyboard Input Method";
+        };
+        pressAndHold = nonKeyboard "com.apple.PressAndHold";
+      in
+      {
+        # 1 = CapsLock 切到 ABC，与 NixOS 上 CapsLock 单击切换中英一致。
+        NSGlobalDomain.TISRomanSwitchState = 1;
+        # 两个启用列表都由 Nix 整体接管。第三方输入法只能写在 inputsources：
+        # 只写 HIToolbox 不会启用，两边都写会重复出现。
+        "com.apple.inputsources".AppleEnabledThirdPartyInputSources = [
+          doubao
+          pinyin
+        ];
+        "com.apple.HIToolbox" = {
+          # 保留同表里的非键盘服务。
           AppleEnabledInputSources = [
             {
               InputSourceKind = "Keyboard Layout";
               "KeyboardLayout ID" = 252;
               "KeyboardLayout Name" = "ABC";
             }
-            doubao
-            pinyin
             (nonKeyboard "com.apple.CharacterPaletteIM")
             (nonKeyboard "com.apple.inputmethod.ironwood")
             pressAndHold
@@ -51,7 +55,7 @@ in
             pinyin
           ];
         };
-    };
+      };
   };
 
   aspects.nixos.desktop =
