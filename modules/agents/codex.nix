@@ -58,6 +58,10 @@ in
 
     let
       defaultModel = aiCatalog.models.astra;
+      gatewayUrl = "${aiCatalog.gateway.endpoint}/v1";
+      # 会话终身绑定 provider ID，恢复时不能换，所以 ID 不带传输方式，也不要再改名。
+      # 不复用以前的 furtherverse：config.toml 里还留着它的 env_key，合并后拿不到该变量的进程会报错。
+      providerId = "furtherverse-openai";
     in
     {
       programs.codex = {
@@ -67,8 +71,18 @@ in
         mutableSettings = true;
 
         settings = {
-          model_provider = "openai";
-          openai_base_url = "${aiCatalog.gateway.endpoint}/v1";
+          # 内置 openai 固定走 WebSocket 且不能覆盖，而网关的 new-api 不认 Codex 的 response.interrupt，
+          # 运行中追加消息会让整轮报错（QuantumNous/new-api#8180），所以另立 provider 走 SSE。
+          model_provider = providerId;
+          model_providers.${providerId} = {
+            # Codex 按这个名字启用远程压缩等 OpenAI 专属功能，与内置 provider 保持一致。
+            name = "OpenAI";
+            base_url = gatewayUrl;
+            requires_openai_auth = true;
+            supports_websockets = false;
+          };
+          # 切换前的会话仍绑定内置 openai，靠它连到网关。
+          openai_base_url = gatewayUrl;
           cli_auth_credentials_store = "file";
           model = defaultModel.id;
           forced_login_method = "api";

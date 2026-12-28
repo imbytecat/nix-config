@@ -44,9 +44,14 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 ## 各客户端
 
+2026-12-29 经记录代理实测，Claude Code、Codex、OMP、Pi 连网关都只用 HTTP + SSE，在 Paseo 里运行途中追加消息也都正常。
+
 ### Codex（`codex.nix`）
 
-- 内置 `openai` provider，`openai_base_url` 指向网关。TUI 与 app-server 都读原生登录文件。SOPS 解密后以工作站用户同步网关登录凭据。
+- 自定义 provider `furtherverse-openai` 走 SSE，不用 WebSocket（用户决定，2026-12-28）。Codex 在响应途中收到追加消息时会经 WebSocket 发 `response.interrupt`，网关的 new-api 只认 `response.cancel`，回 400 后整轮失败（QuantumNous/new-api#8180；`ovh-dev` 的会话记录里 12-14 至 12-28 有 22 轮）。内置 `openai` 关不掉 WebSocket：0.180.0 静默忽略 `[model_providers.openai]` 的 `supports_websockets = false`，`features.responses_websockets*` 也已移除，回环模拟服务上都仍先连 WebSocket。
+- 上游补齐后只改 `supports_websockets` 一行，改之前先复测：让它逐条运行几个 shell 命令，第一条结束约 1 秒后 `turn/steer`。2026-12-29 旧配置 4 次全部报 400，新配置 4 次全部正常。在推理或输出正文时追加测不出来，Codex 重连后会继续。
+- `name = "OpenAI"` 不是显示名，Codex 按它启用远程压缩等 OpenAI 专属功能。TUI 与 app-server 都读原生登录文件；SOPS 解密后以工作站用户同步网关登录凭据。
+- 会话终身绑定创建时的 provider ID，恢复时换 provider 会被拒绝，所以 ID 不带传输方式，也不要改名。换 provider 之前的会话绑定内置 `openai`，恢复后仍走 WebSocket，`openai_base_url` 为它们保留；`codex fork <会话 ID>` 得到走 SSE 的副本（0.180.0 实测）。`codex resume` 列出全部 provider 的会话，`codex fork` 的选择列表和 Paseo 的导入列表只列当前 provider 的；桌面端据上游报告也只列当前的（openai/codex#24648），本仓未测。
 - 用 HM 的 `programs.codex.mutableSettings = true` 管理可写的 `config.toml`，激活时合并声明值并保留项目与 hook 信任。
 - 不经 HM 装插件。若再加：Codex 只把实体目录算 installed，HM 链的却是 store symlink；hook 信任钉在插件目录的内容 hash 上，插件或 Codex 一更新就静默失效；移出列表的插件 HM 不删缓存，`config.toml` 的 `enabled` 也留着，Codex 照样加载。原做法见 git 历史里的 `materializeCodexPlugins` 与 `trustCodexHooks`。
 - `approval_policy = "never"` 时，内置的危险命令判断直接拒绝带 force 的 `rm`（含 `sudo`、`env`、`bash -c` 等包装），提示 `rm -f style commands are not permitted. Use a safer approach`。不加放行规则：`~/.codex/rules` 的 `allow` 规则不分模式，命中的命令同时跳过审批和沙箱。2026-12-13 用 0.177.3 实测，只读沙箱加 on-request 下，单条 `rm -f` 和含它的循环都删掉了测试文件，用户选的受限模式会失效。被拒后模型自己换写法：同一天 3 次自然语言的清理任务各被拒一次，随后都用 `unlink`、`rm --`、`rmdir` 删完，含只读文件。
