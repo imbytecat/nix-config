@@ -18,12 +18,13 @@
       ompModels.providers = lib.mapAttrs' (
         family: provider: lib.nameValuePair (providerId family) provider
       ) (gatewayProviders.mkProviders { apiKey = aiCatalog.gateway.apiKeyEnv; });
+      ref = model: "${providerId model.provider}/${model.id}";
       role =
         nick: level:
         let
           model = aiCatalog.models.${nick};
         in
-        "${providerId model.provider}/${model.id}:${aiCatalog.effortFor model level}";
+        "${ref model}:${aiCatalog.effortFor model level}";
 
       # config.yml 只读，禁用会尝试写 setupVersion 的向导。
       ompConfig = {
@@ -44,6 +45,9 @@
         # 记忆按设备存放、不同步；两项默认都关，显式写明防止翻默认。
         memory.backend = "off";
         autolearn.enabled = false;
+        # OMP 给每个 provider 各拉一遍网关的 /v1/models，而网关每次都返回全部模型，再叠加自带目录，
+        # 同一个模型会挂在好几家名下；Paseo 的列表也取自这里。
+        enabledModels = map ref (lib.attrValues aiCatalog.models);
         modelRoles = {
           default = role "opus" "max";
           smol = role "deepseek" "max";

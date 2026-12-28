@@ -121,16 +121,23 @@ in
             daemon.relay = lib.optionalAttrs (!(osConfig.services.paseo.relay.enable or false)) {
               enabled = false;
             };
-            agents.providers.omp = {
-              enabled = true;
-              # omp 也会列出网关不提供的模型，默认选用与 omp.nix 相同的 Opus。
-              additionalModels = [
-                {
-                  id = aiCatalog.ref "opus";
-                  label = aiCatalog.models.opus.name;
-                  isDefault = true;
-                }
-              ];
+            agents.providers = {
+              # 选择器只列 catalog 里的模型，其余折叠：各 agent 自带的目录里有网关不提供的旧模型，
+              # Claude 还会把 settings.json 里的别名和 [1m] 写法各列一行。OMP 已由 omp.nix 的 enabledModels 限定。
+              claude.shownModels = map (model: model.id) (lib.attrValues aiCatalog.providers.anthropic);
+              codex.shownModels = map (model: model.id) (lib.attrValues aiCatalog.providers.openai);
+              pi.shownModels = lib.naturalSort (map aiCatalog.ref (lib.attrNames aiCatalog.models));
+              omp = {
+                enabled = true;
+                # OMP 的模型列表不标默认项，指定与 omp.nix 相同的 Opus。
+                additionalModels = [
+                  {
+                    id = aiCatalog.ref "opus";
+                    label = aiCatalog.models.opus.name;
+                    isDefault = true;
+                  }
+                ];
+              };
             };
           };
     };
