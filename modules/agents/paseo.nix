@@ -126,7 +126,6 @@ in
               # Claude 还会把 settings.json 里的别名和 [1m] 写法各列一行。OMP 已由 omp.nix 的 enabledModels 限定。
               claude.shownModels = map (model: model.id) (lib.attrValues aiCatalog.providers.anthropic);
               codex.shownModels = map (model: model.id) (lib.attrValues aiCatalog.providers.openai);
-              pi.shownModels = lib.naturalSort (map aiCatalog.ref (lib.attrNames aiCatalog.models));
               omp = {
                 enabled = true;
                 # OMP 的模型列表不标默认项，指定与 omp.nix 相同的 Opus。

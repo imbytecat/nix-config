@@ -28,7 +28,6 @@ let
         ) "models.dev: review base_model_omit in ${path}";
         lib.recursiveUpdate base entry;
       reasoning = meta.capabilities.reasoning;
-      efforts = reasoning.effort or [ ];
       modality =
         mime: if mime == "application/pdf" then "pdf" else builtins.head (lib.splitString "/" mime);
     in
@@ -40,9 +39,8 @@ let
       context = meta.limit.context;
       maxOutput = meta.limit.output;
       reasoning = reasoning.supported;
-      # none 表示关闭思考，与 low/high 等强度分开，交给各客户端编码。
-      efforts = lib.remove "none" efforts;
-      canDisableThinking = (reasoning.toggle or false) || builtins.elem "none" efforts;
+      # none 表示关闭思考，不算强度档位。
+      efforts = lib.remove "none" (reasoning.effort or [ ]);
     };
 
   providers = {
@@ -61,8 +59,6 @@ let
     deepseek.deepseek = model "deepseek" "deepseek-flash" // {
       id = "deepseek-v4.1-flash";
       name = "DeepSeek V4.1 Flash";
-      # 网关的 commandcode 路由忽略关闭思考的参数（2026-11-21 实测）。
-      canDisableThinking = false;
     };
     xai.grok = model "xai" "grok-4.7";
     moonshotai.kimi = model "moonshotai" "kimi-k3.1-pro";

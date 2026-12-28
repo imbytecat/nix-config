@@ -16,31 +16,25 @@ let
 in
 {
   mkProviders =
-    {
-      apiKey,
-      aliasFields ? _: { },
-    }:
+    { apiKey }:
     lib.mapAttrs (
       provider: models:
       let
         route = routes.${provider};
         aliases = builtins.filter (m: m.id != m.nativeId) (lib.attrValues models);
-        alias =
-          m:
-          {
-            inherit (route) api;
-            inherit (m) id name reasoning;
-            input = builtins.filter (
-              type:
-              builtins.elem type [
-                "text"
-                "image"
-              ]
-            ) m.input;
-            contextWindow = m.context;
-            maxTokens = m.maxOutput;
-          }
-          // aliasFields m;
+        alias = m: {
+          inherit (route) api;
+          inherit (m) id name reasoning;
+          input = builtins.filter (
+            type:
+            builtins.elem type [
+              "text"
+              "image"
+            ]
+          ) m.input;
+          contextWindow = m.context;
+          maxTokens = m.maxOutput;
+        };
       in
       {
         inherit apiKey;

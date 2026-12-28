@@ -13,7 +13,7 @@
       yamlFormat = pkgs.formats.yaml { };
 
       # apiKey 仅记录密钥环境变量名。
-      # OMP 的原生 ID 是 moonshot，Pi 和 models.dev 用 moonshotai。
+      # OMP 的原生 ID 是 moonshot，models.dev 用 moonshotai。
       providerId = family: if family == "moonshotai" then "moonshot" else family;
       ompModels.providers = lib.mapAttrs' (
         family: provider: lib.nameValuePair (providerId family) provider

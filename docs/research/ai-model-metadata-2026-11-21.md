@@ -1,6 +1,6 @@
 # AI 模型元数据：去哪查、catalog 记多少（2026-11-21）
 
-> 2026-11-24 更新：Pi 对自定义模型会把缺少显式映射的 `max` 降到 `high`。Pi/OMP 现在用原生 provider 名接 Furtherverse，沿用内置模型元数据。DeepSeek 的原生 ID `deepseek-flash` 在网关返回 `model_not_found`，该网关别名与 DSH 才从 catalog 生成推理能力；catalog 使用 `flake.lock` 固定的 models.dev TOML，并覆盖 DeepSeek 在网关上无法关闭思考的差异。下文的选型结论保留调查当日的判断。
+> 2026-12-29 更新：DSH 和 Pi 已先后移除。OMP 用原生 provider 名接 Furtherverse，沿用内置模型元数据；DeepSeek 的原生 ID `deepseek-flash` 在网关返回 `model_not_found`，所以只有这个网关别名另外声明。catalog 使用 `flake.lock` 固定的 models.dev TOML；能否关思考只有 DSH 和 Pi 用过，不再记录。下文的选型结论保留调查当日的判断。
 
 ## 结论
 

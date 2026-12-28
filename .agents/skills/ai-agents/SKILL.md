@@ -1,13 +1,15 @@
 ---
 name: ai-agents
-description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）与 Furtherverse 网关、模型 catalog 的约定。修改 modules/agents/*、模型或网关、共享 skills 前先读。触发词: codex, claude code, omp, pi, paseo, catalog, gateway, skills。"
+description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Paseo）与 Furtherverse 网关、模型 catalog 的约定。修改 modules/agents/*、模型或网关、共享 skills 前先读。触发词: codex, claude code, omp, paseo, catalog, gateway, skills。"
 ---
 
 # AI agent 配置
 
 ## 结构
 
-`codex.nix`、`claude-code.nix`、`omp.nix`、`pi.nix`、`paseo.nix` 把 catalog 映射到各客户端的原生配置。`skills.nix` 把 agent-browser 的 skill 逐项 link 到 `~/.agents/skills`（Codex、OMP、Pi 读这里）；skill 取自 llm-agents 打包的那份源码，说明和 PATH 里的命令行是同一个版本，父目录保持可写，CLI 仍可装其他 skill；同一份再经 `programs.claude-code.skills` 装进 `~/.claude/skills`。Claude Code 不读 `~/.agents/skills`（2.1.337 实测），之前它的会话看不到 agent-browser，就自己装 Playwright 下载 Chrome。
+`codex.nix`、`claude-code.nix`、`omp.nix`、`paseo.nix` 把 catalog 映射到各客户端的原生配置。`skills.nix` 把 agent-browser 的 skill 逐项 link 到 `~/.agents/skills`（Codex、OMP 读这里）；skill 取自 llm-agents 打包的那份源码，说明和 PATH 里的命令行是同一个版本，父目录保持可写，CLI 仍可装其他 skill；同一份再经 `programs.claude-code.skills` 装进 `~/.claude/skills`。Claude Code 不读 `~/.agents/skills`（2.1.337 实测），之前它的会话看不到 agent-browser，就自己装 Playwright 下载 Chrome。
+
+命令行 agent 只装 Claude Code、Codex 和 OMP（用户决定，2026-12-29）：用户觉得 Pi 不好用，日常用的也是这三个。
 
 不装常驻改写 agent 行为的插件。ponytail、caveman 已于 2026-12-07 移除：各客户端生效不一（Paseo 起的 Claude 会话里两者都没常驻），Codex 还要额外维护 hook 信任与缓存落盘。卡住时换思路用 Paseo 的 committee 或 advisor。
 
@@ -17,14 +19,14 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - ego lite：闭源浏览器（仓库里 MIT 的只是 skill），只有 macOS 和 Windows 版，`ovh-dev` 用不了。复用登录态 agent-browser 已经能做；它的卖点是把 Chrome 登录态整个共享给 agent，而这里的 agent 都免审批。
 - Cua：面向 GUI 操作和整机沙箱，headless 的 `ovh-dev` 用不上。CLI、Driver 和 Spaces 只能用官方脚本或 DMG 安装（homebrew-core 只有 `lume`）。要 agent 测桌面应用或需要一次性整机沙箱时再看。
 
-记忆功能全关，默认已关的也显式写明：Claude Code 的 `autoMemoryEnabled`/`autoDreamEnabled`，Codex 的 `features.memories`，OMP 的 `memory.backend`/`autolearn.enabled`。Pi 和 Paseo 没有记忆功能。新增或升级 agent 时同样检查。
+记忆功能全关，默认已关的也显式写明：Claude Code 的 `autoMemoryEnabled`/`autoDreamEnabled`，Codex 的 `features.memories`，OMP 的 `memory.backend`/`autolearn.enabled`。Paseo 没有记忆功能。新增或升级 agent 时同样检查。
 
 `agents/default.nix` 经 `_module.args` 向 HM `workstation` 注入：
 
 | 参数 | 内容 |
 |------|------|
 | `aiCatalog` | `_ai-catalog.nix`：网关 endpoint、provider 身份、模型 ID 与元数据的唯一来源 |
-| `gatewayProviders` | `_gateway-providers.nix`：catalog → 网关 provider 的投影（`mkProviders`），OMP、Pi 共用 |
+| `gatewayProviders` | `_gateway-providers.nix`：catalog → 网关 provider 的投影（`mkProviders`），供 OMP 使用 |
 | `llmAgents` | `inputs.llm-agents.packages.<system>`。不加 overlay、不 follows 本仓 nixpkgs，否则 miss `cache.numtide.com` |
 
 网关密钥等会话 env 来自 `modules/secrets.nix`，HM 里是 `sessionEnvFile` 参数。
@@ -33,7 +35,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 - 模型位于 `providers.<family>.<nick>`，family 用客户端内置的厂商标识（anthropic、openai、deepseek、xai、moonshotai）。映射文件经扁平的 `models.<nick>`（含 `provider`）、`ref "<nick>"`（→ `provider/id`）或 `providers.<family>` 消费。模型与 endpoint 只在 catalog 改。
 - 新增模型时引用 `models-dev` input 的厂商与条目 ID；catalog 合并 provider 与 base model 的元数据，网关 ID、显示名或实测的能力差异在条目旁覆盖。
-- Pi 与 OMP 的原生模型继承客户端内置元数据，只有网关 ID 与原生 ID 不同时才生成额外条目。Pi 的 `thinkingLevelMap` 从 catalog 生成；各 agent 自选默认档位，用 `effortFor` 校验。
+- OMP 的原生模型继承客户端内置元数据，只有网关 ID 与原生 ID 不同时才生成额外条目。各 agent 自选默认档位，用 `effortFor` 校验。
 - 模型可用性只认网关 `/v1/models`；网关路由是否遵守推理参数只能实测。来源与命令见 `docs/research/ai-model-metadata-2026-11-21.md`。
 
 ## 工作站默认免工具审批
@@ -44,7 +46,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 
 ## 各客户端
 
-2026-12-29 经记录代理实测，Claude Code、Codex、OMP、Pi 连网关都只用 HTTP + SSE，在 Paseo 里运行途中追加消息也都正常。
+2026-12-29 经记录代理实测，Claude Code、Codex、OMP 连网关都只用 HTTP + SSE，在 Paseo 里运行途中追加消息也都正常。
 
 ### Codex（`codex.nix`）
 
@@ -81,21 +83,20 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - 模型只经 settings `env` 的 `ANTHROPIC_DEFAULT_{FABLE,OPUS,SONNET,HAIKU}_MODEL` 指到 catalog；context 1M 的加 `[1m]`，因为网关不替它确认扩展上下文；2.1.358 对现有四个模型带不带都按 1M 算（2026-12-29 回环实测），压缩点是否相同没测出来，所以保留。`apiKeyHelper` 读网关变量，不另设 `ANTHROPIC_AUTH_TOKEN`。
 - 遥测开关全开：`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` 外加冗余的单项开关（政策见 AGENTS.md 的 Telemetry）。`ENABLE_TOOL_SEARCH=false`：网关会丢 Anthropic server tool（`web_search` 实测，tool search 未实测）。这些放 settings `env` 而非 session 变量，从 Paseo 起的会话也生效。
 
-### OMP（`omp.nix`）与 Pi（`pi.nix`）
+### OMP（`omp.nix`）
 
-- OMP 要显式设 `tools.approvalMode = "yolo"`，否则 ACP 仍可能询问。Pi 的内置工具直接执行；`defaultProjectTrust = "always"` 让新项目的扩展和 MCP 默认加载，已有的项目授权决定优先。
-- 都用原生 provider ID 接网关，路由只覆盖 base URL 和凭据，provider 整体来自 `gatewayProviders.mkProviders`。OMP 的 Moonshot ID 是 `moonshot`，Pi 与 models.dev 用 `moonshotai`。
+- OMP 要显式设 `tools.approvalMode = "yolo"`，否则 ACP 仍可能询问。
+- 用原生 provider ID 接网关，路由只覆盖 base URL 和凭据，provider 整体来自 `gatewayProviders.mkProviders`。OMP 的 Moonshot ID 是 `moonshot`，models.dev 用 `moonshotai`。
 - 用原生 ID 是因为 OMP 按 provider ID 选兼容设置。2026-12-28 对比 19.8.12 的解析结果，换成单个自定义 provider 后，Claude 少服务端压缩和缓存时长等设置，GPT 少自由格式的 apply_patch 和 strict 模式，DeepSeek 有 71 项不同（含思考开关）。只比了客户端设置，网关是否逐项支持没有测。
 - OMP 的 `enabledModels` 只放 catalog 里的模型。网关的 `/v1/models` 不分厂商返回全部模型，OMP 给每个 provider 各拉一遍，再叠加自带目录：2026-12-28 实测 19 个模型变成 216 行，`deepseek-v4.1-flash` 同时挂在四家名下，限定后为 11 行。选错行会用错协议，Paseo 里出现过 `deepseek/gpt-6.3-astra` 的会话。Paseo 的列表取自 OMP 的 RPC，重复不是它注入的。
 - OMP 生成 `~/.omp/agent/{models,config}.yml`。`config.yml` 只读，所以关掉会写 `setupVersion` 的向导。
-- HM 的 `programs.pi-coding-agent` 管理 Pi 包、`models.json` 和 `settings.json`。包仍取 `llmAgents.pi`，`enabledModels` 取自 catalog，apiKey 写成网关变量的 `$NAME` 插值，`enableInstallTelemetry = false`（不管更新检查），`PI_SKIP_VERSION_CHECK=1` 只放在 HM session 变量里。Pi 对不可用的默认档位会静默回退，`checks.pi-default` 在新会话里核对实际默认值。
-- 网络搜索两边都走 Exa，共用 SOPS `agents.env` 里的 `EXA_API_KEY`：OMP 用内置的 `webSearchOrder`；Pi 不内置搜索，用原生 MCP 接 Exa 官方远程 server（`~/.pi/agent/mcp.json`，`direct` 暴露）。不装 pi-web-access 等第三方扩展：没 key 时它们也是转发到同一个 Exa MCP。`mcp.json` 由 HM 只读管理，`/mcp` 里改暴露或启停会写失败，改 Nix。
+- 网络搜索用内置的 `webSearchOrder` 走 Exa，key 是 SOPS `agents.env` 里的 `EXA_API_KEY`。
 
 ### Paseo（`paseo.nix`）
 
 - NixOS 的服务模块取自 llm-agents 打包的那份 Paseo 源码（`nix/module.nix`，经 `modules/_source-at-eval.nix` 在求值时取得），和 daemon 是同一个版本；没有单独的 `paseo` flake input。系统服务以工作站用户运行，直接读取 SOPS 模板。上游 `services.paseo.settings` 会在重启时覆盖可写配置，因此只用 HM 合并 `~/.paseo/config.json`。
-- 工作站 daemon 在 provider snapshot 中为 Codex、Claude、OMP 指定新会话默认模式，供客户端、CLI、MCP 和定时任务共用。客户端保存的模式、显式选择和受限父会话沿用上游行为。Pi 没有权限模式。升级 Paseo 时核对 `_paseo-full-auto.patch`（默认模式与 Claude 复合命令放行），构建时由同名测试校验。
-- 模型选择器用 `agents.providers.<id>.shownModels` 只列 catalog 里的模型，其余折叠在 All models 里，思考档位等元数据不变。不限定时（2026-12-29，0.22.4）Claude 有 25 行，同一个 Opus 按内置条目、`opus` 别名、`[1m]` 写法各占一行；Codex 12 行里 6 个网关不提供；Pi 70 行里 54 个不提供，它自己的 `enabledModels` 管不到 RPC 返回的列表。不用 `models` 整体替换：思考档位得自己写全，而 catalog 里没有 Codex 的 `ultra`、`persistent`。`shownModels` 只影响界面，CLI 和 MCP 的 `list_models` 仍返回全部。
+- 工作站 daemon 在 provider snapshot 中为 Codex、Claude、OMP 指定新会话默认模式，供客户端、CLI、MCP 和定时任务共用。客户端保存的模式、显式选择和受限父会话沿用上游行为。升级 Paseo 时核对 `_paseo-full-auto.patch`（默认模式与 Claude 复合命令放行），构建时由同名测试校验；测试里的 `pi: null` 是没有默认模式的对照，用的是 Paseo 自带的 provider 定义，与本仓装不装 Pi 无关。
+- 模型选择器用 `agents.providers.<id>.shownModels` 只列 catalog 里的模型，其余折叠在 All models 里，思考档位等元数据不变。不限定时（2026-12-29，0.22.4）Claude 有 25 行，同一个 Opus 按内置条目、`opus` 别名、`[1m]` 写法各占一行；Codex 12 行里 6 个网关不提供。不用 `models` 整体替换：思考档位得自己写全，而 catalog 里没有 Codex 的 `ultra`、`persistent`。`shownModels` 只影响界面，CLI 和 MCP 的 `list_models` 仍返回全部。
 - switch 不重启 daemon，改了 `agents.providers` 后运行 `paseo reload` 生效，不影响运行中的会话（同日在隔离 daemon 上实测）。只改 agent 自己的配置（如 `omp.nix` 的 `enabledModels`）时，Paseo 仍用缓存的列表，约 30 分钟自动刷新一次，也可在设置里手动刷新（上游 `docs/providers.md`）。
 - macOS 用 HM LaunchAgent 运行 llm-agents 的 `paseo-server`，cask 提供 GUI 和 CLI。Mac 桌面端关闭 `manageBuiltInDaemon`，本机直连。两台 Linux 开发机都保留 daemon 和 CLI，不安装桌面客户端。`ovh-dev` 支持 SSH 隧道和 relay：`services.paseo.relay.enable = true` 解除上游的 `--no-relay` 启动限制，实际开关由 Paseo 持久化。
 
