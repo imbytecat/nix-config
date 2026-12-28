@@ -96,7 +96,7 @@ description: "本仓 AI agent 配置（Codex、Claude Code、OMP、Pi、Paseo）
 - NixOS 的服务模块取自 llm-agents 打包的那份 Paseo 源码（`nix/module.nix`，经 `modules/_source-at-eval.nix` 在求值时取得），和 daemon 是同一个版本；没有单独的 `paseo` flake input。系统服务以工作站用户运行，直接读取 SOPS 模板。上游 `services.paseo.settings` 会在重启时覆盖可写配置，因此只用 HM 合并 `~/.paseo/config.json`。
 - 工作站 daemon 在 provider snapshot 中为 Codex、Claude、OMP 指定新会话默认模式，供客户端、CLI、MCP 和定时任务共用。客户端保存的模式、显式选择和受限父会话沿用上游行为。Pi 没有权限模式。升级 Paseo 时核对 `_paseo-full-auto.patch`（默认模式与 Claude 复合命令放行），构建时由同名测试校验。
 - 模型选择器用 `agents.providers.<id>.shownModels` 只列 catalog 里的模型，其余折叠在 All models 里，思考档位等元数据不变。不限定时（2026-12-29，0.22.4）Claude 有 25 行，同一个 Opus 按内置条目、`opus` 别名、`[1m]` 写法各占一行；Codex 12 行里 6 个网关不提供；Pi 70 行里 54 个不提供，它自己的 `enabledModels` 管不到 RPC 返回的列表。不用 `models` 整体替换：思考档位得自己写全，而 catalog 里没有 Codex 的 `ultra`、`persistent`。`shownModels` 只影响界面，CLI 和 MCP 的 `list_models` 仍返回全部。
-- switch 不重启 daemon，改了 `agents.providers` 后运行 `paseo reload` 生效，不影响运行中的会话（同日在隔离 daemon 上实测）。
+- switch 不重启 daemon，改了 `agents.providers` 后运行 `paseo reload` 生效，不影响运行中的会话（同日在隔离 daemon 上实测）。只改 agent 自己的配置（如 `omp.nix` 的 `enabledModels`）时，Paseo 仍用缓存的列表，约 30 分钟自动刷新一次，也可在设置里手动刷新（上游 `docs/providers.md`）。
 - macOS 用 HM LaunchAgent 运行 llm-agents 的 `paseo-server`，cask 提供 GUI 和 CLI。Mac 桌面端关闭 `manageBuiltInDaemon`，本机直连。两台 Linux 开发机都保留 daemon 和 CLI，不安装桌面客户端。`ovh-dev` 支持 SSH 隧道和 relay：`services.paseo.relay.enable = true` 解除上游的 `--no-relay` 启动限制，实际开关由 Paseo 持久化。
 
 ## 遥测
